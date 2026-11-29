@@ -1,0 +1,615 @@
+/**
+ * @license
+ * Copyright (c) 2014, 2026, Oracle and/or its affiliates.
+ * Licensed under The Universal Permissive License (UPL), Version 1.0
+ * as shown at https://oss.oracle.com/licenses/upl/
+ * @ignore
+ */
+import type { Todo } from "../content/types";
+import { formatIsoTime } from "./storage";
+import type {
+  ExportFormat,
+  ExportScope,
+  CreatorNote,
+  CreatorReference,
+  Idea,
+  Project,
+  PublicationRecord,
+  ScheduleEvent,
+  Script
+} from "./types";
+
+export type StudioExportPayload = {
+  ideas: Idea[];
+  scripts: Script[];
+  schedule: ScheduleEvent[];
+  projects: Project[];
+  todos: Todo[];
+  notes: CreatorNote[];
+  references: CreatorReference[];
+  publications: PublicationRecord[];
+};
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function slugify(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "export"
+  );
+}
+
+function scriptToText(script: Script, projectMap: Map<string, string>): string {
+  const lines: string[] = [];
+  lines.push(`SCRIPT: ${script.title.toUpperCase()}`);
+  lines.push(`Format: ${script.format}`);
+  if (script.linkedProjectId && projectMap.has(script.linkedProjectId)) {
+    lines.push(`Project: ${projectMap.get(script.linkedProjectId)}`);
+  }
+  if (script.characters.length > 0) {
+    lines.push(`Characters: ${script.characters.join(", ")}`);
+  }
+  if (script.summary.trim()) {
+    lines.push("", "SUMMARY", script.summary.trim());
+  }
+  lines.push("", "=".repeat(60));
+
+  script.scenes.forEach((scene, index) => {
+    lines.push("");
+    lines.push(
+      `SCENE ${index + 1}: ${scene.title || "Untitled Scene"}${
+        scene.location ? ` [${scene.location}]` : ""
+      }`
+    );
+    if (scene.scenario.trim()) {
+      lines.push(`Scenario: ${scene.scenario.trim()}`);
+    }
+    lines.push("");
+    scene.dialogues.forEach((dlg) => {
+      const speaker = (dlg.speaker || "SPEAKER").toUpperCase();
+      lines.push(`  ${speaker}${dlg.direction ? ` (${dlg.direction})` : ""}`);
+      lines.push(`    ${dlg.line}`);
+      lines.push("");
+    });
+    lines.push("-".repeat(48));
+  });
+
+  return lines.join("\n");
+}
+
+function ideasToText(ideas: Idea[], projectMap: Map<string, string>): string {
+  const lines: string[] = ["CONTENT IDEAS", "=".repeat(60)];
+  if (ideas.length === 0) {
+    lines.push("No ideas recorded.");
+    return lines.join("\n");
+  }
+  ideas.forEach((idea, idx) => {
+    lines.push("");
+    lines.push(`${idx + 1}. ${idea.title} [${idea.category} | ${idea.status}]`);
+    if (idea.linkedProjectId && projectMap.has(idea.linkedProjectId)) {
+      lines.push(`   Project: ${projectMap.get(idea.linkedProjectId)}`);
+    }
+    if (idea.tags.length > 0) {
+      lines.push(`   Tags: ${idea.tags.join(", ")}`);
+    }
+    if (idea.hook) {
+      lines.push(`   Hook: ${idea.hook}`);
+    }
+    if (idea.notes) {
+      lines.push(`   Notes: ${idea.notes}`);
+    }
+  });
+  return lines.join("\n");
+}
+
+function scheduleToText(
+  schedule: ScheduleEvent[],
+  projectMap: Map<string, string>
+): string {
+  const lines: string[] = ["SCHEDULE & REMINDERS", "=".repeat(60)];
+  if (schedule.length === 0) {
+    lines.push("No scheduled events.");
+    return lines.join("\n");
+  }
+  schedule.forEach((ev) => {
+    const timeStr = ev.time ? ` at ${formatIsoTime(ev.time)}` : "";
+    const status = ev.completed ? "Done" : "Upcoming";
+    const reminder = ev.reminderEnabled
+      ? `Reminder: ${ev.reminderMinutesBefore}m before`
+      : "No reminder";
+    lines.push("");
+    lines.push(`- [${status}] ${ev.date}${timeStr} — ${ev.title} (${ev.type})`);
+    lines.push(`  ${reminder}`);
+    if (ev.linkedProjectId && projectMap.has(ev.linkedProjectId)) {
+      lines.push(`  Project: ${projectMap.get(ev.linkedProjectId)}`);
+    }
+    if (ev.notes) {
+      lines.push(`  Notes: ${ev.notes}`);
+    }
+  });
+  return lines.join("\n");
+}
+
+function projectsToText(projects: Project[]): string {
+  const lines: string[] = ["PROJECT PLANNING", "=".repeat(60)];
+  if (projects.length === 0) {
+    lines.push("No projects planned.");
+    return lines.join("\n");
+  }
+  projects.forEach((proj, idx) => {
+    lines.push("");
+    lines.push(
+      `${idx + 1}. ${proj.name} [${proj.status.toUpperCase()}] — Assignee: ${
+        proj.assignee || "Unassigned"
+      }`
+    );
+    if (proj.targetDate) {
+      lines.push(`   Target Date: ${proj.targetDate}`);
+    }
+    if (proj.deliverables) {
+      lines.push(`   Deliverables: ${proj.deliverables}`);
+    }
+    if (proj.description) {
+      lines.push(`   Description: ${proj.description}`);
+    }
+  });
+  return lines.join("\n");
+}
+
+function tasksToText(todos: Todo[]): string {
+  const lines: string[] = ["TASKS", "=".repeat(60)];
+  if (todos.length === 0) {
+    lines.push("No tasks recorded.");
+    return lines.join("\n");
+  }
+  todos.forEach((todo) => {
+    const status = todo.done ? "Done" : "Active";
+    const dueDate = todo.dueDate ? ` — Due: ${todo.dueDate}` : "";
+    lines.push(`- [${status}] ${todo.text} (${todo.priority})${dueDate}`);
+  });
+  return lines.join("\n");
+}
+
+function notesToText(notes: CreatorNote[]): string {
+  const lines = ["NOTES", "=".repeat(60)];
+  if (notes.length === 0) lines.push("No notes recorded.");
+  notes.forEach((note) => {
+    lines.push("", note.title);
+    if (note.linkedEntity) lines.push(`Linked to: ${note.linkedEntity.label}`);
+    if (note.tags.length > 0) lines.push(`Tags: ${note.tags.join(", ")}`);
+    if (note.content) lines.push(note.content);
+  });
+  return lines.join("\n");
+}
+
+function referencesToText(references: CreatorReference[]): string {
+  const lines = ["REFERENCE LIBRARY", "=".repeat(60)];
+  if (references.length === 0) lines.push("No references saved.");
+  references.forEach((reference) => {
+    lines.push("", `${reference.title} (${reference.kind})`, reference.url);
+    if (reference.linkedEntity) {
+      lines.push(`Linked to: ${reference.linkedEntity.label}`);
+    }
+    if (reference.notes) lines.push(`Notes: ${reference.notes}`);
+  });
+  return lines.join("\n");
+}
+
+function publicationsToText(publications: PublicationRecord[]): string {
+  const lines = ["POST-PUBLISH PERFORMANCE", "=".repeat(60)];
+  if (publications.length === 0) lines.push("No publication metrics recorded.");
+  publications.forEach((item) => {
+    lines.push(
+      "",
+      `${item.title} | ${item.platform} | ${item.publishedAt}`,
+      `Views: ${item.views} | Likes: ${item.likes} | Comments: ${item.comments} | Shares: ${item.shares}`
+    );
+    if (item.linkedEntity) lines.push(`Linked to: ${item.linkedEntity.label}`);
+    if (item.notes) lines.push(`Notes: ${item.notes}`);
+  });
+  return lines.join("\n");
+}
+
+function wrapWordDoc(title: string, bodyHtml: string): string {
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(title)}</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; color: #1f2328; line-height: 1.5; margin: 36px; }
+  h1 { color: #0f4c5c; border-bottom: 2px solid #0f4c5c; padding-bottom: 6px; }
+  h2 { color: #1b6b7a; margin-top: 22px; }
+  h3 { color: #333; margin-top: 16px; }
+  .meta { color: #555; font-size: 10.5pt; margin-bottom: 12px; }
+  .scene { background: #f6f8fa; border-left: 4px solid #0f4c5c; padding: 10px 14px; margin: 14px 0; }
+  .dialogue { margin: 8px 0 8px 24px; }
+  .speaker { font-weight: bold; text-transform: uppercase; color: #0f4c5c; }
+  .direction { font-style: italic; color: #666; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; font-size: 10pt; }
+  th { background: #eef3f5; }
+</style>
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>`;
+}
+
+function scriptToHtml(script: Script, projectMap: Map<string, string>): string {
+  const projectLabel =
+    script.linkedProjectId && projectMap.has(script.linkedProjectId)
+      ? ` | Project: ${escapeHtml(projectMap.get(script.linkedProjectId) ?? "")}`
+      : "";
+  const charactersHtml =
+    script.characters.length > 0
+      ? `<p class="meta"><strong>Characters:</strong> ${escapeHtml(
+          script.characters.join(", ")
+        )}</p>`
+      : "";
+  const summaryHtml = script.summary.trim()
+    ? `<p>${escapeHtml(script.summary.trim())}</p>`
+    : "";
+
+  const scenesHtml = script.scenes
+    .map((scene, idx) => {
+      const dialoguesHtml = scene.dialogues
+        .map(
+          (d) => `<div class="dialogue">
+  <div><span class="speaker">${escapeHtml(d.speaker || "Speaker")}</span>${
+            d.direction
+              ? ` <span class="direction">(${escapeHtml(d.direction)})</span>`
+              : ""
+          }</div>
+  <div>${escapeHtml(d.line).replace(/\n/g, "<br/>")}</div>
+</div>`
+        )
+        .join("");
+
+      return `<div class="scene">
+  <h3>Scene ${idx + 1}: ${escapeHtml(scene.title || "Untitled Scene")}${
+        scene.location ? ` — ${escapeHtml(scene.location)}` : ""
+      }</h3>
+  ${
+    scene.scenario.trim()
+      ? `<p><em>${escapeHtml(scene.scenario.trim())}</em></p>`
+      : ""
+  }
+  ${dialoguesHtml}
+</div>`;
+    })
+    .join("");
+
+  return `<h1>${escapeHtml(script.title)}</h1>
+<p class="meta"><strong>Format:</strong> ${escapeHtml(
+    script.format
+  )}${projectLabel}</p>
+${charactersHtml}
+${summaryHtml}
+${scenesHtml}`;
+}
+
+export function buildExportOutput(
+  scope: ExportScope,
+  format: ExportFormat,
+  data: StudioExportPayload
+): { filename: string; content: string; mimeType: string; previewText: string } {
+  const projectMap = new Map(data.projects.map((p) => [p.id, p.name]));
+
+  let title = "CreatorFlow Studio Export";
+  let textContent = "";
+  let htmlBody = "";
+
+  if (scope.kind === "script") {
+    const script = data.scripts.find((s) => s.id === scope.scriptId);
+    if (script) {
+      title = script.title;
+      textContent = scriptToText(script, projectMap);
+      htmlBody = scriptToHtml(script, projectMap);
+    }
+  } else if (scope.kind === "idea") {
+    const idea = data.ideas.find((i) => i.id === scope.ideaId);
+    if (idea) {
+      title = idea.title;
+      textContent = ideasToText([idea], projectMap);
+      htmlBody = `<h1>${escapeHtml(idea.title)}</h1>
+<p class="meta"><strong>Category:</strong> ${escapeHtml(
+        idea.category
+      )} | <strong>Status:</strong> ${escapeHtml(idea.status)}</p>
+${idea.hook ? `<p><strong>Hook:</strong> ${escapeHtml(idea.hook)}</p>` : ""}
+${idea.notes ? `<p><strong>Notes:</strong> ${escapeHtml(idea.notes)}</p>` : ""}`;
+    }
+  } else if (scope.kind === "project") {
+    const project = data.projects.find((p) => p.id === scope.projectId);
+    if (project) {
+      title = project.name;
+      const projIdeas = data.ideas.filter((i) => i.linkedProjectId === project.id);
+      const projScripts = data.scripts.filter(
+        (s) => s.linkedProjectId === project.id
+      );
+      const projSched = data.schedule.filter(
+        (e) => e.linkedProjectId === project.id
+      );
+      textContent = [
+        projectsToText([project]),
+        projIdeas.length ? ideasToText(projIdeas, projectMap) : "",
+        projScripts.map((s) => scriptToText(s, projectMap)).join("\n\n"),
+        projSched.length ? scheduleToText(projSched, projectMap) : ""
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      htmlBody = `<h1>${escapeHtml(project.name)}</h1>
+<p class="meta"><strong>Status:</strong> ${escapeHtml(
+        project.status
+      )} | <strong>Assignee:</strong> ${escapeHtml(
+        project.assignee || "Unassigned"
+      )}${
+        project.targetDate
+          ? ` | <strong>Target:</strong> ${escapeHtml(project.targetDate)}`
+          : ""
+      }</p>
+${
+  project.deliverables
+    ? `<p><strong>Deliverables:</strong> ${escapeHtml(project.deliverables)}</p>`
+    : ""
+}
+${
+  project.description
+    ? `<p>${escapeHtml(project.description)}</p>`
+    : ""
+}
+${projIdeas.length > 0 ? `<h2>Linked Ideas</h2><table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${projIdeas
+        .map(
+          (idea) =>
+            `<tr><td>${escapeHtml(idea.title)}</td><td>${escapeHtml(
+              idea.category
+            )}</td><td>${escapeHtml(idea.status)}</td><td>${escapeHtml(
+              idea.hook
+            )}</td></tr>`
+        )
+        .join("")}</table>` : ""}
+${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
+      if (projSched.length > 0) {
+        htmlBody += `<h2>Linked Schedule</h2><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${projSched
+          .map(
+            (event) =>
+              `<tr><td>${escapeHtml(event.date)}</td><td>${escapeHtml(
+                formatIsoTime(event.time)
+              )}</td><td>${escapeHtml(event.title)}</td><td>${escapeHtml(
+                event.type
+              )}</td><td>${
+                event.reminderEnabled
+                  ? `${event.reminderMinutesBefore}m before`
+                  : "Off"
+              }</td></tr>`
+          )
+          .join("")}</table>`;
+      }
+    }
+  } else if (scope.kind === "ideas") {
+    title = "CreatorFlow Ideas";
+    textContent = ideasToText(data.ideas, projectMap);
+    htmlBody = `<h1>Content Ideas</h1><table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${data.ideas
+      .map(
+        (i) =>
+          `<tr><td>${escapeHtml(i.title)}</td><td>${escapeHtml(
+            i.category
+          )}</td><td>${escapeHtml(i.status)}</td><td>${escapeHtml(
+            i.hook
+          )}</td></tr>`
+      )
+      .join("")}</table>`;
+  } else if (scope.kind === "schedule") {
+    title = "CreatorFlow Schedule";
+    textContent = scheduleToText(data.schedule, projectMap);
+    htmlBody = `<h1>Schedule & Reminders</h1><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${data.schedule
+      .map(
+        (e) =>
+          `<tr><td>${escapeHtml(e.date)}</td><td>${escapeHtml(
+            formatIsoTime(e.time)
+          )}</td><td>${escapeHtml(e.title)}</td><td>${escapeHtml(
+            e.type
+          )}</td><td>${
+            e.reminderEnabled ? `${e.reminderMinutesBefore}m before` : "Off"
+          }</td></tr>`
+      )
+      .join("")}</table>`;
+  } else if (scope.kind === "projects") {
+    title = "CreatorFlow Projects";
+    textContent = projectsToText(data.projects);
+    htmlBody = `<h1>Project Planning</h1><table><tr><th>Project</th><th>Status</th><th>Assignee</th><th>Target Date</th><th>Deliverables</th></tr>${data.projects
+      .map(
+        (p) =>
+          `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(
+            p.status
+          )}</td><td>${escapeHtml(
+            p.assignee || "Unassigned"
+          )}</td><td>${escapeHtml(p.targetDate ?? "-")}</td><td>${escapeHtml(
+            p.deliverables
+          )}</td></tr>`
+      )
+      .join("")}</table>`;
+  } else if (scope.kind === "notes") {
+    title = "CreatorFlow Notes";
+    textContent = notesToText(data.notes);
+    htmlBody = `<h1>Notes</h1>${data.notes
+      .map(
+        (note) => `<section><h2>${escapeHtml(note.title)}</h2>${
+          note.linkedEntity
+            ? `<p class="meta">Linked to: ${escapeHtml(note.linkedEntity.label)}</p>`
+            : ""
+        }${
+          note.tags.length > 0
+            ? `<p><strong>Tags:</strong> ${escapeHtml(note.tags.join(", "))}</p>`
+            : ""
+        }<p>${escapeHtml(note.content).replace(/\n/g, "<br/>")}</p></section>`
+      )
+      .join("")}`;
+  } else if (scope.kind === "references") {
+    title = "CreatorFlow References";
+    textContent = referencesToText(data.references);
+    htmlBody = `<h1>Reference Library</h1><table><tr><th>Title</th><th>Type</th><th>URL</th><th>Linked item</th><th>Notes</th></tr>${data.references
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
+            item.kind
+          )}</td><td>${escapeHtml(item.url)}</td><td>${escapeHtml(
+            item.linkedEntity?.label ?? "-"
+          )}</td><td>${escapeHtml(item.notes)}</td></tr>`
+      )
+      .join("")}</table>`;
+  } else if (scope.kind === "performance") {
+    title = "CreatorFlow Performance";
+    textContent = publicationsToText(data.publications);
+    htmlBody = `<h1>Post-publish Performance</h1><table><tr><th>Content</th><th>Platform</th><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Linked item</th></tr>${data.publications
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
+            item.platform
+          )}</td><td>${escapeHtml(item.publishedAt)}</td><td>${item.views}</td><td>${item.likes}</td><td>${item.comments}</td><td>${item.shares}</td><td>${escapeHtml(
+            item.linkedEntity?.label ?? "-"
+          )}</td></tr>`
+      )
+      .join("")}</table>`;
+  } else {
+    title = "CreatorFlow Full Studio Export";
+    textContent = [
+      "CREATORFLOW — FULL STUDIO EXPORT",
+      `Generated: ${new Date().toLocaleString()}`,
+      "",
+      projectsToText(data.projects),
+      "",
+      ideasToText(data.ideas, projectMap),
+      "",
+      scheduleToText(data.schedule, projectMap),
+      "",
+      tasksToText(data.todos),
+      "",
+      notesToText(data.notes),
+      "",
+      referencesToText(data.references),
+      "",
+      publicationsToText(data.publications),
+      "",
+      ...data.scripts.map((s) => scriptToText(s, projectMap))
+    ].join("\n");
+
+    htmlBody = `<h1>CreatorFlow — Full Studio Export</h1>
+<p class="meta">Generated on ${escapeHtml(new Date().toLocaleString())}</p>
+<h2>Projects (${data.projects.length})</h2>
+<table><tr><th>Project</th><th>Status</th><th>Assignee</th><th>Target</th></tr>${data.projects
+      .map(
+        (p) =>
+          `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(
+            p.status
+          )}</td><td>${escapeHtml(p.assignee || "Unassigned")}</td><td>${escapeHtml(
+            p.targetDate ?? "-"
+          )}</td></tr>`
+      )
+      .join("")}</table>
+<h2>Ideas (${data.ideas.length})</h2>
+<table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${data.ideas
+      .map(
+        (i) =>
+          `<tr><td>${escapeHtml(i.title)}</td><td>${escapeHtml(
+            i.category
+          )}</td><td>${escapeHtml(i.status)}</td><td>${escapeHtml(
+            i.hook
+          )}</td></tr>`
+      )
+      .join("")}</table>
+<h2>Schedule (${data.schedule.length})</h2>
+<table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th></tr>${data.schedule
+      .map(
+        (e) =>
+          `<tr><td>${escapeHtml(e.date)}</td><td>${escapeHtml(
+            formatIsoTime(e.time)
+          )}</td><td>${escapeHtml(e.title)}</td><td>${escapeHtml(
+            e.type
+          )}</td></tr>`
+      )
+      .join("")}</table>
+<h2>Tasks (${data.todos.length})</h2>
+<table><tr><th>Task</th><th>Status</th><th>Priority</th><th>Due Date</th></tr>${data.todos
+      .map(
+        (todo) =>
+          `<tr><td>${escapeHtml(todo.text)}</td><td>${
+            todo.done ? "Done" : "Active"
+          }</td><td>${escapeHtml(todo.priority)}</td><td>${escapeHtml(
+            todo.dueDate ?? "-"
+          )}</td></tr>`
+      )
+      .join("")}</table>
+<h2>Notes (${data.notes.length})</h2>
+${data.notes
+      .map(
+        (note) =>
+          `<section><h3>${escapeHtml(note.title)}</h3><p>${escapeHtml(
+            note.content
+          ).replace(/\n/g, "<br/>")}</p></section>`
+      )
+      .join("")}
+<h2>References (${data.references.length})</h2>
+<table><tr><th>Title</th><th>Type</th><th>URL</th></tr>${data.references
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
+            item.kind
+          )}</td><td>${escapeHtml(item.url)}</td></tr>`
+      )
+      .join("")}</table>
+<h2>Performance (${data.publications.length})</h2>
+<table><tr><th>Content</th><th>Platform</th><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th></tr>${data.publications
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
+            item.platform
+          )}</td><td>${escapeHtml(item.publishedAt)}</td><td>${item.views}</td><td>${item.likes}</td><td>${item.comments}</td><td>${item.shares}</td></tr>`
+      )
+      .join("")}</table>
+${data.scripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
+  }
+
+  const baseName = slugify(title);
+  if (format === "doc") {
+    return {
+      filename: `${baseName}.doc`,
+      content: wrapWordDoc(title, htmlBody),
+      mimeType: "application/msword;charset=utf-8",
+      previewText: textContent
+    };
+  }
+  return {
+    filename: `${baseName}.txt`,
+    content: textContent,
+    mimeType: "text/plain;charset=utf-8",
+    previewText: textContent
+  };
+}
+
+export function triggerFileDownload(
+  filename: string,
+  content: string,
+  mimeType: string
+): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}

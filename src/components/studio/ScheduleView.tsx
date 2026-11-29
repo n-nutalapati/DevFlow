@@ -1,0 +1,656 @@
+/**
+ * @license
+ * Copyright (c) 2014, 2026, Oracle and/or its affiliates.
+ * Licensed under The Universal Permissive License (UPL), Version 1.0
+ * as shown at https://oss.oracle.com/licenses/upl/
+ * @ignore
+ */
+import { h } from "preact";
+import { useMemo, useState } from "preact/hooks";
+import ArrayDataProvider = require("ojs/ojarraydataprovider");
+import "oj-c/badge";
+import "oj-c/button";
+import "oj-c/buttonset-single";
+import "oj-c/checkbox";
+import "oj-c/dialog";
+import "oj-c/form-layout";
+import "oj-c/input-date-picker";
+import "oj-c/input-search";
+import "oj-c/input-text";
+import "oj-c/input-time-mask";
+import "oj-c/list-item-layout";
+import "oj-c/list-view";
+import "oj-c/message-banner";
+import "oj-c/select-single";
+import "oj-c/switch";
+import "oj-c/text-area";
+import type { CListViewElement } from "oj-c/list-view";
+import { getLocalTodayIso } from "../content/useTodos";
+import { formatIsoTime } from "./storage";
+import {
+  NO_PROJECT_KEY,
+  REMINDER_LEAD_DP,
+  REMINDER_LEAD_OPTIONS,
+  SCHEDULE_TYPE_DP,
+  createProjectSelectDP,
+  optionLabel,
+  type StudioOption
+} from "./studioOptions";
+import { EVENT_TEMPLATE_DP, EVENT_TEMPLATE_NOTES } from "./templates";
+import type {
+  ExportScope,
+  Project,
+  ScheduleEvent,
+  ScheduleEventType
+} from "./types";
+
+type Props = Readonly<{
+  schedule: ScheduleEvent[];
+  projects: Project[];
+  onAdd: (payload: Omit<ScheduleEvent, "id">) => void;
+  onUpdate: (
+    id: string,
+    patch: Partial<Omit<ScheduleEvent, "id">>
+  ) => void;
+  onRemove: (id: string) => void;
+  onExport: (scope: ExportScope) => void;
+}>;
+
+type ScheduleFilter = "all" | "upcoming" | "reminders" | "completed";
+
+type BannerMessage = {
+  id: string;
+  severity: "warning" | "info";
+  summary: string;
+  detail: string;
+};
+
+export function ScheduleView({
+  schedule,
+  projects,
+  onAdd,
+  onUpdate,
+  onRemove,
+  onExport
+}: Props) {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState<string>(getLocalTodayIso());
+  const [time, setTime] = useState<string>("T10:00");
+  const [type, setType] = useState<ScheduleEventType>("Shoot");
+  const [reminderEnabled, setReminderEnabled] = useState(true);
+  const [reminderLead, setReminderLead] = useState("30");
+  const [linkedProjectKey, setLinkedProjectKey] = useState(NO_PROJECT_KEY);
+  const [notes, setNotes] = useState("");
+  const [eventTemplateKey, setEventTemplateKey] = useState("blank");
+
+  const [filter, setFilter] = useState<ScheduleFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dismissedBanner, setDismissedBanner] = useState(false);
+
+  const [editing, setEditing] = useState<ScheduleEvent | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDate, setEditDate] = useState<string>(getLocalTodayIso());
+  const [editTime, setEditTime] = useState("T10:00");
+  const [editType, setEditType] = useState<ScheduleEventType>("Shoot");
+  const [editReminder, setEditReminder] = useState(true);
+  const [editLead, setEditLead] = useState("30");
+  const [editProjectKey, setEditProjectKey] = useState(NO_PROJECT_KEY);
+  const [editNotes, setEditNotes] = useState("");
+
+  const today = getLocalTodayIso();
+
+  const projectSelectDP = useMemo(
+    () => createProjectSelectDP(projects),
+    [projects]
+  );
+
+  const projectMap = useMemo(
+    () => new Map(projects.map((p) => [p.id, p.name])),
+    [projects]
+  );
+
+  const dueRemindersToday = useMemo(
+    () =>
+      schedule.filter(
+        (e) => !e.completed && e.reminderEnabled && e.date <= today
+      ),
+    [schedule, today]
+  );
+
+  const bannerMessages = useMemo<BannerMessage[]>(() => {
+    if (dismissedBanner || dueRemindersToday.length === 0) return [];
+    return [
+      {
+        id: "due-reminders",
+        severity: "warning",
+        summary: `${dueRemindersToday.length} ${
+          dueRemindersToday.length === 1 ? "reminder" : "reminders"
+        } active for today or earlier`,
+        detail: dueRemindersToday
+          .map((r) => `${r.title} (${r.date} ${formatIsoTime(r.time)})`)
+          .join(" • ")
+      }
+    ];
+  }, [dismissedBanner, dueRemindersToday]);
+
+  const bannerDP = useMemo(
+    () =>
+      new ArrayDataProvider<string, BannerMessage>(bannerMessages, {
+        keyAttributes: "id"
+      }),
+    [bannerMessages]
+  );
+
+  const handleAdd = () => {
+    if (!title.trim() || !date) return;
+    onAdd({
+      title: title.trim(),
+      date,
+      time: time || "T09:00",
+      type,
+      reminderEnabled,
+      reminderMinutesBefore: Number(reminderLead) || 30,
+      notes: notes.trim(),
+      completed: false,
+      linkedProjectId:
+        linkedProjectKey === NO_PROJECT_KEY ? null : linkedProjectKey
+    });
+    setTitle("");
+    setDate(getLocalTodayIso());
+    setTime("T10:00");
+    setType("Shoot");
+    setReminderEnabled(true);
+    setReminderLead("30");
+    setLinkedProjectKey(NO_PROJECT_KEY);
+    setNotes("");
+    setEventTemplateKey("blank");
+    setDismissedBanner(false);
+    setCreateDialogOpen(false);
+  };
+
+  const openCreate = () => {
+    setTitle("");
+    setDate(getLocalTodayIso());
+    setTime("T10:00");
+    setType("Shoot");
+    setReminderEnabled(true);
+    setReminderLead("30");
+    setLinkedProjectKey(NO_PROJECT_KEY);
+    setNotes("");
+    setEventTemplateKey("blank");
+    setCreateDialogOpen(true);
+  };
+
+  const closeCreate = () => {
+    setCreateDialogOpen(false);
+    setTitle("");
+    setDate(getLocalTodayIso());
+    setTime("T10:00");
+    setType("Shoot");
+    setReminderEnabled(true);
+    setReminderLead("30");
+    setLinkedProjectKey(NO_PROJECT_KEY);
+    setNotes("");
+    setEventTemplateKey("blank");
+  };
+
+  const openEdit = (ev: ScheduleEvent) => {
+    setEditing(ev);
+    setEditTitle(ev.title);
+    setEditDate(ev.date);
+    setEditTime(ev.time || "T10:00");
+    setEditType(ev.type);
+    setEditReminder(ev.reminderEnabled);
+    setEditLead(String(ev.reminderMinutesBefore));
+    setEditProjectKey(ev.linkedProjectId ?? NO_PROJECT_KEY);
+    setEditNotes(ev.notes);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editing || !editTitle.trim() || !editDate) return;
+    onUpdate(editing.id, {
+      title: editTitle.trim(),
+      date: editDate,
+      time: editTime || "T09:00",
+      type: editType,
+      reminderEnabled: editReminder,
+      reminderMinutesBefore: Number(editLead) || 30,
+      linkedProjectId:
+        editProjectKey === NO_PROJECT_KEY ? null : editProjectKey,
+      notes: editNotes.trim()
+    });
+    setEditing(null);
+  };
+
+  const filteredEvents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return schedule
+      .filter((ev) => {
+        if (filter === "upcoming" && ev.completed) return false;
+        if (filter === "completed" && !ev.completed) return false;
+        if (filter === "reminders" && (!ev.reminderEnabled || ev.completed)) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          ev.title.toLowerCase().includes(q) ||
+          ev.notes.toLowerCase().includes(q) ||
+          ev.type.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+      });
+  }, [schedule, filter, searchQuery]);
+
+  const scheduleDP = useMemo(
+    () =>
+      new ArrayDataProvider<string, ScheduleEvent>(filteredEvents, {
+        keyAttributes: "id"
+      }),
+    [filteredEvents]
+  );
+
+  const filterItems = useMemo(
+    () => [
+      { value: "all", label: `All (${schedule.length})` },
+      {
+        value: "upcoming",
+        label: `Upcoming (${schedule.filter((e) => !e.completed).length})`
+      },
+      {
+        value: "reminders",
+        label: `Reminders (${
+          schedule.filter((e) => e.reminderEnabled && !e.completed).length
+        })`
+      },
+      {
+        value: "completed",
+        label: `Done (${schedule.filter((e) => e.completed).length})`
+      }
+    ],
+    [schedule]
+  );
+
+  return (
+    <div class="creator-stack">
+      {bannerMessages.length > 0 && (
+        <oj-c-message-banner
+          data={bannerDP}
+          type="section"
+          onojClose={() => setDismissedBanner(true)}
+        />
+      )}
+
+      <section
+        class="oj-panel taskflow-card"
+        aria-label="Add schedule event or reminder"
+      >
+        <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
+          <div>
+            <h2 class="oj-typography-heading-sm taskflow-section-title">
+              Schedule & Reminders
+            </h2>
+            <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
+              Plan shoot days, editing blocks, publish slots, and toggle
+              reminders.
+            </p>
+          </div>
+          <oj-c-button
+            label="Add Event"
+            chroming="callToAction"
+            size="sm"
+            onojAction={openCreate}
+          />
+          <oj-c-button
+            label="Export Schedule"
+            chroming="outlined"
+            size="sm"
+            disabled={schedule.length === 0}
+            onojAction={() => onExport({ kind: "schedule" })}
+          />
+        </div>
+      </section>
+
+      <section class="oj-panel taskflow-card creator-toolbar">
+        <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center taskflow-toolbar-row">
+          <div class="taskflow-search">
+            <oj-c-input-search
+              aria-label="Search schedule"
+              placeholder="Search events or notes..."
+              value={searchQuery}
+              onrawValueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
+              onvalueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
+            />
+          </div>
+          <oj-c-buttonset-single
+            aria-label="Filter schedule events"
+            chroming="outlined"
+            size="sm"
+            items={filterItems}
+            value={filter}
+            onvalueChanged={(e) => {
+              if (e.detail.value) setFilter(e.detail.value as ScheduleFilter);
+            }}
+          />
+        </div>
+      </section>
+
+      <section class="oj-panel taskflow-card taskflow-list-panel">
+        <oj-c-list-view
+          aria-label="Schedule events list"
+          data={scheduleDP}
+          selectionMode="none"
+          gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
+        >
+          <template
+            slot="itemTemplate"
+            render={(
+              ctx: CListViewElement.ItemTemplateContext<string, ScheduleEvent>
+            ) => {
+              const ev = ctx.data;
+              const projName = ev.linkedProjectId
+                ? projectMap.get(ev.linkedProjectId)
+                : null;
+              return (
+                <oj-c-list-item-layout>
+                  <div slot="leading">
+                    <oj-c-checkbox
+                      value={ev.completed}
+                      onvalueChanged={(e) => {
+                        const next = Boolean(e.detail.value);
+                        if (next !== ev.completed) {
+                          onUpdate(ev.id, { completed: next });
+                        }
+                      }}
+                    >
+                      <span class="oj-helper-hidden-accessible">
+                        {`Mark "${ev.title}" completed`}
+                      </span>
+                    </oj-c-checkbox>
+                  </div>
+                  <span
+                    class={
+                      ev.completed
+                        ? "oj-typography-body-md taskflow-item-title is-done"
+                        : "oj-typography-body-md oj-text-color-primary taskflow-item-title"
+                    }
+                  >
+                    {ev.title}
+                  </span>
+                  <span
+                    slot="secondary"
+                    class="oj-typography-body-xs oj-text-color-secondary"
+                  >
+                    {[
+                      `${ev.date}${ev.time ? ` • ${formatIsoTime(ev.time)}` : ""}`,
+                      projName ? `Project: ${projName}` : "",
+                      ev.notes
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                  </span>
+                  <div slot="trailing" class="oj-flex creator-item-badges">
+                    <oj-c-badge label={ev.type} variant="infoSubtle" size="sm" />
+                    {ev.reminderEnabled && (
+                      <oj-c-badge
+                        label={optionLabel(
+                          REMINDER_LEAD_OPTIONS,
+                          String(ev.reminderMinutesBefore)
+                        )}
+                        variant="warningSubtle"
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                  <div slot="action" class="oj-flex creator-item-actions">
+                    <oj-c-button
+                      label="Edit"
+                      chroming="borderless"
+                      size="sm"
+                      onojAction={() => openEdit(ev)}
+                    />
+                    <oj-c-button
+                      label="Delete"
+                      chroming="borderless"
+                      size="sm"
+                      onojAction={() => onRemove(ev.id)}
+                    />
+                  </div>
+                </oj-c-list-item-layout>
+              );
+            }}
+          />
+          <template
+            slot="noData"
+            render={() => (
+              <div class="taskflow-empty">
+                <p class="oj-typography-body-md oj-text-color-secondary">
+                  No events match the current filter.
+                </p>
+              </div>
+            )}
+          />
+        </oj-c-list-view>
+      </section>
+
+      <oj-c-dialog
+        opened={createDialogOpen}
+        dialogTitle="Add Schedule Event"
+        cancelBehavior="icon"
+        modality="modal"
+        width="560px"
+        maxWidth="94vw"
+        onojClose={closeCreate}
+      >
+        <div slot="body">
+          <div class="creator-form-grid">
+            <div class="creator-span-2">
+              <oj-c-input-text
+                labelHint="Event / Reminder title"
+                required={true}
+                placeholder="e.g. Film B-Roll or Publish Episode 4"
+                clearIcon="conditional"
+                value={title}
+                onrawValueChanged={(e) => setTitle(e.detail.value ?? "")}
+                onvalueChanged={(e) => setTitle(e.detail.value ?? "")}
+              />
+            </div>
+            <oj-c-input-date-picker
+              labelHint="Date"
+              value={date}
+              onvalueChanged={(e) =>
+                setDate(e.detail.value ?? getLocalTodayIso())
+              }
+            />
+            <oj-c-input-time-mask
+              labelHint="Time"
+              granularity="minute"
+              value={time}
+              onvalueChanged={(e) => setTime(e.detail.value ?? "T09:00")}
+            />
+            <oj-c-select-single
+              labelHint="Event type"
+              data={SCHEDULE_TYPE_DP}
+              itemText={(ctx) =>
+                (ctx.data as StudioOption<ScheduleEventType>).label
+              }
+              value={type}
+              onvalueChanged={(e) =>
+                setType((e.detail.value as ScheduleEventType) ?? "Shoot")
+              }
+            />
+            <oj-c-select-single
+              labelHint="Linked project"
+              data={projectSelectDP}
+              itemText={(ctx) => (ctx.data as StudioOption).label}
+              value={linkedProjectKey}
+              onvalueChanged={(e) =>
+                setLinkedProjectKey((e.detail.value as string) ?? NO_PROJECT_KEY)
+              }
+            />
+            <div class="oj-flex oj-sm-align-items-center creator-reminder-toggle">
+              <oj-c-switch
+                labelHint="Reminder"
+                value={reminderEnabled}
+                onvalueChanged={(e) =>
+                  setReminderEnabled(Boolean(e.detail.value))
+                }
+              />
+            </div>
+            <oj-c-select-single
+              labelHint="Notify"
+              disabled={!reminderEnabled}
+              data={REMINDER_LEAD_DP}
+              itemText={(ctx) => (ctx.data as StudioOption).label}
+              value={reminderLead}
+              onvalueChanged={(e) =>
+                setReminderLead((e.detail.value as string) ?? "30")
+              }
+            />
+            <div class="creator-span-full">
+              <oj-c-select-single
+                labelHint="Checklist template"
+                data={EVENT_TEMPLATE_DP}
+                itemText={(ctx) => ctx.data.label}
+                value={eventTemplateKey}
+                onvalueChanged={(e) => {
+                  const key = (e.detail.value as string) ?? "blank";
+                  setEventTemplateKey(key);
+                  setNotes(EVENT_TEMPLATE_NOTES[key] ?? "");
+                  if (key === "shoot") setType("Shoot");
+                  if (key === "publish") setType("Publish");
+                  if (key === "edit") setType("Edit");
+                }}
+              />
+              <oj-c-text-area
+                labelHint="Notes / Checklist"
+                rows={3}
+                placeholder="Gear, guests, links, or publish checklist..."
+                value={notes}
+                onrawValueChanged={(e) => setNotes(e.detail.value ?? "")}
+                onvalueChanged={(e) => setNotes(e.detail.value ?? "")}
+              />
+            </div>
+          </div>
+        </div>
+        <div slot="footer" class="oj-flex oj-sm-justify-content-flex-end creator-dialog-actions">
+          <oj-c-button
+            label="Cancel"
+            chroming="outlined"
+            onojAction={closeCreate}
+          />
+          <oj-c-button
+            label="Add Event"
+            chroming="callToAction"
+            disabled={!title.trim() || !date}
+            onojAction={handleAdd}
+          />
+        </div>
+      </oj-c-dialog>
+
+      <oj-c-dialog
+        opened={editing !== null}
+        dialogTitle="Edit Scheduled Event"
+        cancelBehavior="icon"
+        modality="modal"
+        width="500px"
+        maxWidth="94vw"
+        onojClose={() => setEditing(null)}
+      >
+        <div slot="body">
+          <oj-c-form-layout maxColumns={1} direction="column">
+            <oj-c-input-text
+              labelHint="Event title"
+              labelEdge="top"
+              required={true}
+              value={editTitle}
+              onrawValueChanged={(e) => setEditTitle(e.detail.value ?? "")}
+              onvalueChanged={(e) => setEditTitle(e.detail.value ?? "")}
+            />
+            <oj-c-input-date-picker
+              labelHint="Date"
+              labelEdge="top"
+              value={editDate}
+              onvalueChanged={(e) =>
+                setEditDate(e.detail.value ?? getLocalTodayIso())
+              }
+            />
+            <oj-c-input-time-mask
+              labelHint="Time"
+              labelEdge="top"
+              granularity="minute"
+              value={editTime}
+              onvalueChanged={(e) => setEditTime(e.detail.value ?? "T09:00")}
+            />
+            <oj-c-select-single
+              labelHint="Event type"
+              labelEdge="top"
+              data={SCHEDULE_TYPE_DP}
+              itemText={(ctx) =>
+                (ctx.data as StudioOption<ScheduleEventType>).label
+              }
+              value={editType}
+              onvalueChanged={(e) =>
+                setEditType((e.detail.value as ScheduleEventType) ?? "Shoot")
+              }
+            />
+            <oj-c-select-single
+              labelHint="Linked project"
+              labelEdge="top"
+              data={projectSelectDP}
+              itemText={(ctx) => (ctx.data as StudioOption).label}
+              value={editProjectKey}
+              onvalueChanged={(e) =>
+                setEditProjectKey((e.detail.value as string) ?? NO_PROJECT_KEY)
+              }
+            />
+            <oj-c-switch
+              labelHint="Enable reminder"
+              labelEdge="top"
+              value={editReminder}
+              onvalueChanged={(e) => setEditReminder(Boolean(e.detail.value))}
+            />
+            <oj-c-select-single
+              labelHint="Notify"
+              labelEdge="top"
+              disabled={!editReminder}
+              data={REMINDER_LEAD_DP}
+              itemText={(ctx) => (ctx.data as StudioOption).label}
+              value={editLead}
+              onvalueChanged={(e) =>
+                setEditLead((e.detail.value as string) ?? "30")
+              }
+            />
+            <oj-c-text-area
+              labelHint="Notes"
+              labelEdge="top"
+              rows={3}
+              value={editNotes}
+              onrawValueChanged={(e) => setEditNotes(e.detail.value ?? "")}
+              onvalueChanged={(e) => setEditNotes(e.detail.value ?? "")}
+            />
+          </oj-c-form-layout>
+        </div>
+        <div
+          slot="footer"
+          class="oj-flex oj-sm-justify-content-flex-end creator-dialog-actions"
+        >
+          <oj-c-button
+            label="Cancel"
+            chroming="outlined"
+            onojAction={() => setEditing(null)}
+          />
+          <oj-c-button
+            label="Save Event"
+            chroming="callToAction"
+            disabled={!editTitle.trim() || !editDate}
+            onojAction={handleSaveEdit}
+          />
+        </div>
+      </oj-c-dialog>
+    </div>
+  );
+}
