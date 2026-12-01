@@ -63,6 +63,22 @@ html[dir="rtl"] .demo-oracle-icon {
     align-items: center;
 }
 
+.file-storage-status {
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+}
+
+.file-storage-setup {
+    padding-top: 32px;
+    padding-bottom: 32px;
+}
+
+.file-storage-setup h2 {
+    margin-top: 0;
+}
+
 .taskflow-brand {
     gap: 12px;
     align-items: center;

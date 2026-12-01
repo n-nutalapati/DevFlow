@@ -6,6 +6,7 @@
  * @ignore
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { getStoredItem, setStoredItem } from "../fileStorage";
 import { createId } from "./format";
 import {
   CATEGORY_COLORS,
@@ -19,7 +20,7 @@ const STORAGE_KEY = "expense-tracker.expenses.v1";
 
 function loadExpenses(): Expense[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = getStoredItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -44,7 +45,7 @@ export function useExpenses() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+      setStoredItem(STORAGE_KEY, JSON.stringify(expenses));
     } catch {
       // Ignore write failures (e.g. storage disabled / quota exceeded).
     }

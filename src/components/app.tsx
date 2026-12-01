@@ -7,11 +7,20 @@
  */
 import { registerCustomElement } from "ojs/ojvcomponent";
 import { h } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import Context = require("ojs/ojcontext");
+import "oj-c/button";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { Content } from "./content/index";
+import {
+  chooseDataFile,
+  getFileStorageStatus,
+  initializeFileStorage,
+  reconnectSavedDataFile,
+  subscribeToFileStorage,
+  type FileStorageStatus
+} from "./fileStorage";
 
 type Props = Readonly<{
   appName?: string;
@@ -24,14 +33,104 @@ export const App = registerCustomElement(
     appName = "DevFlow",
     appSubtitle = "Developer Workspace"
   }: Props) => {
+    const [fileStatus, setFileStatus] = useState<FileStorageStatus>(
+      getFileStorageStatus
+    );
+
     useEffect(() => {
       Context.getPageContext().getBusyContext().applicationBootstrapComplete();
     }, []);
 
+    useEffect(() => {
+      const unsubscribe = subscribeToFileStorage(setFileStatus);
+      void initializeFileStorage();
+      return unsubscribe;
+    }, []);
+
+    const connected =
+      fileStatus.phase === "unsupported" ||
+      (Boolean(fileStatus.fileName) &&
+        ["ready", "saving", "error"].includes(fileStatus.phase));
+    const connectToFile = () => {
+      if (fileStatus.phase === "permission-needed") {
+        void reconnectSavedDataFile();
+      } else {
+        void chooseDataFile();
+      }
+    };
+    const storageStatusLabel =
+      fileStatus.phase === "unsupported"
+        ? "File access is unavailable in this browser; data is stored in this browser instead."
+        : fileStatus.phase === "saving"
+          ? `Saving to ${fileStatus.fileName}...`
+          : fileStatus.phase === "error"
+            ? fileStatus.error ?? "Could not access the data file."
+            : `Data file: ${fileStatus.fileName}`;
+
     return (
       <div id="appContainer" class="oj-web-applayout-page">
         <Header appName={appName} appSubtitle={appSubtitle} />
-        <Content />
+        {connected ? (
+          <>
+            <section
+              class="oj-web-applayout-max-width oj-flex oj-sm-align-items-center file-storage-status"
+              role="status"
+            >
+              <span>{storageStatusLabel}</span>
+              {fileStatus.phase !== "unsupported" && (
+                <oj-c-button
+                  label="Change JSON file"
+                  chroming="outlined"
+                  size="sm"
+                  onojAction={connectToFile}
+                  disabled={fileStatus.phase === "saving"}
+                />
+              )}
+            </section>
+            <Content />
+          </>
+        ) : (
+          <main class="oj-web-applayout-max-width file-storage-setup">
+            <section class="taskflow-card">
+              <h2 class="oj-typography-heading-sm">Choose your data file</h2>
+              {fileStatus.phase === "checking" ? (
+                <p>
+                  {fileStatus.fileName
+                    ? "Switching data files..."
+                    : "Checking for a previously selected file..."}
+                </p>
+              ) : fileStatus.phase === "permission-needed" ? (
+                <p>
+                  Allow read and write access to {fileStatus.fileName}. If the
+                  file is empty, existing browser data will be copied into it;
+                  otherwise, its data will be loaded.
+                </p>
+              ) : (
+                <p>
+                  Select or create a JSON file for all app data. Existing data
+                  in this browser will be copied into a new empty file and kept
+                  in the browser as a backup. The file is not encrypted.
+                </p>
+              )}
+              {fileStatus.error && (
+                <p class="oj-text-color-danger" role="alert">
+                  {fileStatus.error}
+                </p>
+              )}
+              {fileStatus.phase !== "checking" && (
+                <oj-c-button
+                  label={
+                    fileStatus.phase === "permission-needed"
+                      ? "Allow file access"
+                      : "Select or create JSON file"
+                  }
+                  chroming="callToAction"
+                  onojAction={connectToFile}
+                />
+              )}
+            </section>
+          </main>
+        )}
         <Footer appName={appName} />
       </div>
     );

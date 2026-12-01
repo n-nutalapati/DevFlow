@@ -5,6 +5,7 @@
  * as shown at https://oss.oracle.com/licenses/upl/
  * @ignore
  */
+import { getStoredItem, setStoredItem } from "../fileStorage";
 import type {
   CreatorNote,
   CreatorReference,
@@ -39,7 +40,7 @@ export function loadJsonArray<T>(
   guard: (item: unknown) => item is T
 ): T[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = getStoredItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
@@ -61,7 +62,7 @@ export function loadJsonArray<T>(
 
 export function saveJson(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    setStoredItem(key, JSON.stringify(value));
   } catch (error) {
     console.error(`Failed to save studio data for "${key}".`, error);
   }

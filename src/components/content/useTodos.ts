@@ -6,6 +6,7 @@
  * @ignore
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { getStoredItem, setStoredItem } from "../fileStorage";
 import {
   PRIORITY_ORDER,
   type FilterMode,
@@ -62,7 +63,7 @@ function isValidPriority(value: unknown): value is Priority {
 
 function loadTodos(): Todo[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = getStoredItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -108,7 +109,7 @@ export function useTodos() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      setStoredItem(STORAGE_KEY, JSON.stringify(todos));
     } catch {
       // Ignore storage write failures (e.g. private browsing / quota exceeded).
     }
