@@ -1,0 +1,50 @@
+# DevFlow
+
+DevFlow is a browser-based personal workspace built with Oracle JET. It brings
+tasks and planning tools such as ideas, projects, schedules, notes, and
+bookmarks together in one app.
+
+## Requirements
+
+- Node.js 16 or newer
+- npm
+- Chrome or Edge for permission-based JSON file storage
+
+## Run locally
+
+From the project directory:
+
+```powershell
+npm install
+npx ojet serve
+```
+
+The Oracle JET CLI starts a local development server. Open the URL it prints in
+the terminal.
+
+To build the app:
+
+```powershell
+npx ojet build
+```
+
+## Data storage
+
+On first launch in a supported browser, choose or create a `devflow-data.json`
+file and allow read/write access. DevFlow stores tasks and workspace data in
+that file. It remembers the file handle in browser storage; if the browser asks
+for permission again, allow access to the same file.
+
+- If the selected file is empty, existing DevFlow data in browser localStorage
+  is copied into it. The original browser data is left in place as a backup.
+- If the selected file already contains DevFlow data, that file is loaded.
+- Use **Change JSON file** in the app to select another file.
+- The JSON file is plain text and is not encrypted. Keep it somewhere private
+  and make separate backups if the data matters to you.
+- Avoid editing the file outside the app while DevFlow is open; app changes
+  rewrite the JSON data file.
+
+The browser's File System Access API requires a supported browser and a secure
+context (for local development, use the URL provided by `npx ojet serve`).
+Browsers without this API continue to use localStorage instead; data in that
+mode is not saved to the JSON file.
