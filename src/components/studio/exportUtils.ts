@@ -494,7 +494,7 @@ ${
       )
       .join("")}`;
   } else if (scope.kind === "references") {
-    title = "CreatorFlow References";
+    title = "DevFlow References";
     textContent = referencesToText(data.references);
     htmlBody = `<h1>Reference Library</h1><table><tr><th>Title</th><th>Type</th><th>URL</th><th>Linked item</th><th>Notes</th></tr>${data.references
       .map(
@@ -507,7 +507,7 @@ ${
       )
       .join("")}</table>`;
   } else if (scope.kind === "performance") {
-    title = "CreatorFlow Performance";
+    title = "DevFlow Performance";
     textContent = publicationsToText(data.publications);
     htmlBody = `<h1>Post-publish Performance</h1><table><tr><th>Content</th><th>Platform</th><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Linked item</th></tr>${data.publications
       .map(
