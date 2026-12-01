@@ -13,6 +13,7 @@ import "oj-c/form-layout";
 import "oj-c/input-text";
 import "oj-c/select-single";
 import "oj-c/input-date-picker";
+import "oj-c/text-area";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
 import type { Priority, Todo, TodoLinkOption, TodoUpdate } from "./types";
@@ -31,6 +32,7 @@ export function TodoEditDialog({
   onClose
 }: Props) {
   const [text, setText] = useState("");
+  const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(null);
   const [linkedEntityKey, setLinkedEntityKey] = useState("none");
@@ -42,6 +44,7 @@ export function TodoEditDialog({
   useEffect(() => {
     if (todo) {
       setText(todo.text);
+      setDescription(todo.description);
       setPriority(todo.priority);
       setDueDate(todo.dueDate);
       setLinkedEntityKey(
@@ -60,6 +63,7 @@ export function TodoEditDialog({
     if (!todo || !canSave) return;
     onSave(todo.id, {
       text: text.trim(),
+      description: description.trim(),
       priority,
       dueDate,
       linkedEntity:
@@ -94,6 +98,18 @@ export function TodoEditDialog({
                 handleSave();
               }
             }}
+          />
+          <oj-c-text-area
+            labelHint="Description"
+            labelEdge="top"
+            rows={3}
+            value={description}
+            onrawValueChanged={(event) =>
+              setDescription(event.detail.value ?? "")
+            }
+            onvalueChanged={(event) =>
+              setDescription(event.detail.value ?? "")
+            }
           />
           <oj-c-select-single
             labelHint="Priority"

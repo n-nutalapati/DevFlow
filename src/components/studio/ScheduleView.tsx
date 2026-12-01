@@ -77,7 +77,7 @@ export function ScheduleView({
   const [title, setTitle] = useState("");
   const [date, setDate] = useState<string>(getLocalTodayIso());
   const [time, setTime] = useState<string>("T10:00");
-  const [type, setType] = useState<ScheduleEventType>("Shoot");
+  const [type, setType] = useState<ScheduleEventType>("Development");
   const [reminderEnabled, setReminderEnabled] = useState(true);
   const [reminderLead, setReminderLead] = useState("30");
   const [linkedProjectKey, setLinkedProjectKey] = useState(NO_PROJECT_KEY);
@@ -92,7 +92,7 @@ export function ScheduleView({
   const [editTitle, setEditTitle] = useState("");
   const [editDate, setEditDate] = useState<string>(getLocalTodayIso());
   const [editTime, setEditTime] = useState("T10:00");
-  const [editType, setEditType] = useState<ScheduleEventType>("Shoot");
+  const [editType, setEditType] = useState<ScheduleEventType>("Development");
   const [editReminder, setEditReminder] = useState(true);
   const [editLead, setEditLead] = useState("30");
   const [editProjectKey, setEditProjectKey] = useState(NO_PROJECT_KEY);
@@ -159,7 +159,7 @@ export function ScheduleView({
     setTitle("");
     setDate(getLocalTodayIso());
     setTime("T10:00");
-    setType("Shoot");
+    setType("Development");
     setReminderEnabled(true);
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
@@ -173,7 +173,7 @@ export function ScheduleView({
     setTitle("");
     setDate(getLocalTodayIso());
     setTime("T10:00");
-    setType("Shoot");
+    setType("Development");
     setReminderEnabled(true);
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
@@ -187,7 +187,7 @@ export function ScheduleView({
     setTitle("");
     setDate(getLocalTodayIso());
     setTime("T10:00");
-    setType("Shoot");
+    setType("Development");
     setReminderEnabled(true);
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
@@ -294,8 +294,7 @@ export function ScheduleView({
               Schedule & Reminders
             </h2>
             <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
-              Plan shoot days, editing blocks, publish slots, and toggle
-              reminders.
+              Plan development work, code reviews, deployments, and meetings.
             </p>
           </div>
           <oj-c-button
@@ -451,7 +450,7 @@ export function ScheduleView({
               <oj-c-input-text
                 labelHint="Event / Reminder title"
                 required={true}
-                placeholder="e.g. Film B-Roll or Publish Episode 4"
+                placeholder="e.g. Review API changes or deploy release"
                 clearIcon="conditional"
                 value={title}
                 onrawValueChanged={(e) => setTitle(e.detail.value ?? "")}
@@ -479,7 +478,9 @@ export function ScheduleView({
               }
               value={type}
               onvalueChanged={(e) =>
-                setType((e.detail.value as ScheduleEventType) ?? "Shoot")
+                setType(
+                  (e.detail.value as ScheduleEventType) ?? "Development"
+                )
               }
             />
             <oj-c-select-single
@@ -520,15 +521,15 @@ export function ScheduleView({
                   const key = (e.detail.value as string) ?? "blank";
                   setEventTemplateKey(key);
                   setNotes(EVENT_TEMPLATE_NOTES[key] ?? "");
-                  if (key === "shoot") setType("Shoot");
-                  if (key === "publish") setType("Publish");
-                  if (key === "edit") setType("Edit");
+                  if (key === "development") setType("Development");
+                  if (key === "review") setType("Code Review");
+                  if (key === "deployment") setType("Deployment");
                 }}
               />
               <oj-c-text-area
                 labelHint="Notes / Checklist"
                 rows={3}
-                placeholder="Gear, guests, links, or publish checklist..."
+                placeholder="Add technical context, links, or a checklist..."
                 value={notes}
                 onrawValueChanged={(e) => setNotes(e.detail.value ?? "")}
                 onvalueChanged={(e) => setNotes(e.detail.value ?? "")}
@@ -594,7 +595,9 @@ export function ScheduleView({
               }
               value={editType}
               onvalueChanged={(e) =>
-                setEditType((e.detail.value as ScheduleEventType) ?? "Shoot")
+                setEditType(
+                  (e.detail.value as ScheduleEventType) ?? "Development"
+                )
               }
             />
             <oj-c-select-single

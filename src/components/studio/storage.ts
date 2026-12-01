@@ -8,6 +8,8 @@
 import type {
   CreatorNote,
   CreatorReference,
+  BookmarkGroup,
+  BookmarkLink,
   Idea,
   Project,
   PublicationRecord,
@@ -22,7 +24,8 @@ export const STORAGE_KEYS = {
   projects: "creatorflow.projects.v1",
   notes: "creatorflow.notes.v1",
   references: "creatorflow.references.v1",
-  publications: "creatorflow.publications.v1"
+  publications: "creatorflow.publications.v1",
+  bookmarks: "devflow.bookmarks.v1"
 } as const;
 
 export function createStudioId(prefix = "cf"): string {
@@ -123,6 +126,35 @@ export function isCreatorReference(item: unknown): item is CreatorReference {
     typeof candidate.title === "string" &&
     typeof candidate.url === "string" &&
     typeof candidate.kind === "string"
+  );
+}
+
+function isBookmarkLink(item: unknown): item is BookmarkLink {
+  if (!item || typeof item !== "object") return false;
+  const candidate = item as Record<string, unknown>;
+  if (
+    typeof candidate.id !== "string" ||
+    typeof candidate.title !== "string" ||
+    typeof candidate.url !== "string"
+  ) {
+    return false;
+  }
+  try {
+    const url = new URL(candidate.url);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function isBookmarkGroup(item: unknown): item is BookmarkGroup {
+  if (!item || typeof item !== "object") return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.name === "string" &&
+    Array.isArray(candidate.links) &&
+    candidate.links.every(isBookmarkLink)
   );
 }
 

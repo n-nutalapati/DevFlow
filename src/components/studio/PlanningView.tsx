@@ -27,17 +27,13 @@ import { PROJECT_TEMPLATE_DP, PROJECT_TEMPLATES } from "./templates";
 import { PROJECT_STATUSES, PROJECT_STATUS_DP, type StudioOption } from "./studioOptions";
 import type {
   ExportScope,
-  Idea,
   Project,
   ProjectStatus,
-  ScheduleEvent,
-  Script
+  ScheduleEvent
 } from "./types";
 
 type Props = Readonly<{
   projects: Project[];
-  ideas: Idea[];
-  scripts: Script[];
   schedule: ScheduleEvent[];
   onAdd: (payload: Omit<Project, "id" | "createdAt" | "updatedAt">) => void;
   onUpdate: (
@@ -59,8 +55,6 @@ const PROJECT_BADGE: Record<
 
 export function PlanningView({
   projects,
-  ideas,
-  scripts,
   schedule,
   onAdd,
   onUpdate,
@@ -179,13 +173,13 @@ export function PlanningView({
       { value: "all", label: `All (${projects.length})` },
       {
         value: "ongoing",
-        label: `Ongoing (${
+        label: `Active (${
           projects.filter((p) => p.status === "ongoing").length
         })`
       },
       {
         value: "future",
-        label: `Future (${
+        label: `Planned (${
           projects.filter((p) => p.status === "future").length
         })`
       },
@@ -205,11 +199,10 @@ export function PlanningView({
         <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
           <div>
             <h2 class="oj-typography-heading-sm taskflow-section-title">
-              Project Planning
+              Projects
             </h2>
             <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
-              Organize ongoing and future content projects, deliverables, and
-              assignees.
+              Track engineering initiatives, technical scope, owners, and target dates.
             </p>
           </div>
           <oj-c-button
@@ -233,14 +226,14 @@ export function PlanningView({
           <div class="taskflow-search">
             <oj-c-input-search
               aria-label="Search projects"
-              placeholder="Search by project name or assignee..."
+              placeholder="Search by project name or owner..."
               value={searchQuery}
               onrawValueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
               onvalueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
             />
           </div>
           <oj-c-buttonset-single
-            aria-label="Filter projects by stage"
+            aria-label="Filter projects by status"
             chroming="outlined"
             size="sm"
             items={filterItems}
@@ -256,7 +249,7 @@ export function PlanningView({
 
       <section class="oj-panel taskflow-card taskflow-list-panel">
         <oj-c-list-view
-          aria-label="Creator projects list"
+          aria-label="Engineering projects list"
           data={projectsDP}
           selectionMode="none"
           gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
@@ -267,12 +260,6 @@ export function PlanningView({
               ctx: CListViewElement.ItemTemplateContext<string, Project>
             ) => {
               const proj = ctx.data;
-              const linkedIdeas = ideas.filter(
-                (i) => i.linkedProjectId === proj.id
-              ).length;
-              const linkedScripts = scripts.filter(
-                (s) => s.linkedProjectId === proj.id
-              ).length;
               const linkedEvents = schedule.filter(
                 (e) => e.linkedProjectId === proj.id
               ).length;
@@ -293,16 +280,16 @@ export function PlanningView({
                     slot="secondary"
                     class="oj-typography-body-sm oj-text-color-secondary"
                   >
-                    {proj.deliverables || proj.description || "No deliverables specified"}
+                    {proj.deliverables || proj.description || "No technical scope specified"}
                   </span>
                   <span
                     slot="tertiary"
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
                     {[
-                      `Assignee: ${proj.assignee}`,
+                      `Owner: ${proj.assignee}`,
                       proj.targetDate ? `Target: ${proj.targetDate}` : "",
-                      `Linked: ${linkedIdeas} ideas, ${linkedScripts} scripts, ${linkedEvents} events`
+                      `${linkedEvents} scheduled events`
                     ]
                       .filter(Boolean)
                       .join(" • ")}
@@ -319,7 +306,7 @@ export function PlanningView({
                   <div slot="action" class="oj-flex creator-item-actions">
                     {proj.status === "future" && (
                       <oj-c-button
-                        label="Start Project"
+                        label="Activate Project"
                         chroming="outlined"
                         size="sm"
                         onojAction={() =>
@@ -387,7 +374,7 @@ export function PlanningView({
         <div slot="body">
           <div class="creator-form-grid">
             <oj-c-select-single
-              labelHint="Project brief template"
+              labelHint="Project template"
               data={PROJECT_TEMPLATE_DP}
               itemText={(ctx) => ctx.data.label}
               value={templateKey}
@@ -406,7 +393,7 @@ export function PlanningView({
               <oj-c-input-text
                 labelHint="Project name"
                 required={true}
-                placeholder="e.g. Summer Vlog Series"
+                placeholder="e.g. API service modernization"
                 clearIcon="conditional"
                 value={name}
                 onrawValueChanged={(e) => setName(e.detail.value ?? "")}
@@ -425,8 +412,8 @@ export function PlanningView({
               }
             />
             <oj-c-input-text
-              labelHint="Assignee"
-              placeholder="e.g. Maya / Editor"
+              labelHint="Owner"
+              placeholder="e.g. Engineering owner"
               value={assignee}
               onrawValueChanged={(e) => setAssignee(e.detail.value ?? "")}
               onvalueChanged={(e) => setAssignee(e.detail.value ?? "")}
@@ -437,17 +424,17 @@ export function PlanningView({
               onvalueChanged={(e) => setTargetDate(e.detail.value ?? null)}
             />
             <oj-c-input-text
-              labelHint="Deliverables"
-              placeholder="e.g. 1 main video + 3 shorts"
+              labelHint="Technical scope"
+              placeholder="e.g. API changes, migration, deployment"
               value={deliverables}
               onrawValueChanged={(e) => setDeliverables(e.detail.value ?? "")}
               onvalueChanged={(e) => setDeliverables(e.detail.value ?? "")}
             />
             <div class="creator-span-full">
               <oj-c-text-area
-                labelHint="Project brief / description"
+                labelHint="Project description"
                 rows={3}
-                placeholder="Goals, audience, and production scope..."
+                placeholder="Goals, architecture notes, and implementation scope..."
                 value={description}
                 onrawValueChanged={(e) => setDescription(e.detail.value ?? "")}
                 onvalueChanged={(e) => setDescription(e.detail.value ?? "")}
@@ -502,7 +489,7 @@ export function PlanningView({
               }
             />
             <oj-c-input-text
-              labelHint="Assignee"
+              labelHint="Owner"
               labelEdge="top"
               value={editAssignee}
               onrawValueChanged={(e) => setEditAssignee(e.detail.value ?? "")}
@@ -515,7 +502,7 @@ export function PlanningView({
               onvalueChanged={(e) => setEditTargetDate(e.detail.value ?? null)}
             />
             <oj-c-input-text
-              labelHint="Deliverables"
+              labelHint="Technical scope"
               labelEdge="top"
               value={editDeliverables}
               onrawValueChanged={(e) =>

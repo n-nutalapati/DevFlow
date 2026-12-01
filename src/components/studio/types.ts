@@ -8,13 +8,12 @@
 
 export type StudioTab =
   | "dashboard"
-  | "pipeline"
   | "ideas"
-  | "scripts"
+  | "projects"
   | "schedule"
   | "calendar"
-  | "planning"
   | "notes"
+  | "bookmarks"
   | "tasks";
 
 export type LinkedEntityType =
@@ -96,10 +95,14 @@ export type Script = {
 };
 
 export type ScheduleEventType =
+  | "Development"
+  | "Code Review"
+  | "Deployment"
+  | "Meeting"
+  | "Planning"
   | "Shoot"
   | "Edit"
   | "Publish"
-  | "Meeting"
   | "Brainstorm";
 
 export type ScheduleEvent = {
@@ -154,6 +157,18 @@ export type CreatorReference = {
   notes: string;
   linkedEntity: LinkedEntity | null;
   createdAt: string;
+};
+
+export type BookmarkLink = {
+  id: string;
+  title: string;
+  url: string;
+};
+
+export type BookmarkGroup = {
+  id: string;
+  name: string;
+  links: BookmarkLink[];
 };
 
 export type ContentPlatform =

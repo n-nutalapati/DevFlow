@@ -77,6 +77,8 @@ function loadTodos(): Todo[] {
       .map((item) => ({
         id: item.id,
         text: item.text,
+        description:
+          typeof item.description === "string" ? item.description : "",
         done: item.done,
         priority: isValidPriority(item.priority) ? item.priority : "medium",
         dueDate: typeof item.dueDate === "string" ? item.dueDate : null,
@@ -128,12 +130,13 @@ export function useTodos() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const add = ({ text, priority, dueDate, linkedEntity }: NewTodo) => {
+  const add = ({ text, description, priority, dueDate, linkedEntity }: NewTodo) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     const item: Todo = {
       id: createId(),
       text: trimmed,
+      description: description.trim(),
       done: false,
       priority,
       dueDate: dueDate || null,
@@ -237,7 +240,13 @@ export function useTodos() {
       if (priorityFilter !== "all" && todo.priority !== priorityFilter) {
         return false;
       }
-      if (query && !todo.text.toLowerCase().includes(query)) return false;
+      if (
+        query &&
+        !todo.text.toLowerCase().includes(query) &&
+        !todo.description.toLowerCase().includes(query)
+      ) {
+        return false;
+      }
       return true;
     });
 

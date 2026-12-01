@@ -46,7 +46,9 @@ type Props = Readonly<{
     patch: Partial<Omit<Idea, "id" | "createdAt">>
   ) => void;
   onRemove: (id: string) => void;
-  onConvertToScript: (idea: Idea) => void;
+  linkedTaskIdeaIds: Set<string>;
+  onCreateTask: (idea: Idea) => void;
+  onCreateProject: (idea: Idea) => void;
   onExport: (scope: ExportScope) => void;
 }>;
 
@@ -71,7 +73,9 @@ export function IdeasView({
   onAdd,
   onUpdate,
   onRemove,
-  onConvertToScript,
+  linkedTaskIdeaIds,
+  onCreateTask,
+  onCreateProject,
   onExport
 }: Props) {
   const [newDialogOpen, setNewDialogOpen] = useState(false);
@@ -216,15 +220,14 @@ export function IdeasView({
 
   return (
     <div class="creator-stack">
-      <section class="oj-panel taskflow-card" aria-label="Capture content idea">
+      <section class="oj-panel taskflow-card" aria-label="Capture engineering idea">
         <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
           <div>
             <h2 class="oj-typography-heading-sm taskflow-section-title">
-              Ideas Notebook
+              Engineering Ideas
             </h2>
             <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
-              Capture video hooks, series concepts, and notes — then turn any
-              idea straight into a script.
+              Capture feature ideas, improvements, and technical approaches; link them to projects as they mature.
             </p>
           </div>
           <oj-c-button
@@ -234,7 +237,7 @@ export function IdeasView({
             onojAction={openNewIdea}
           />
           <oj-c-button
-            label="Export All Ideas"
+            label="Export Ideas"
             chroming="outlined"
             size="sm"
             disabled={ideas.length === 0}
@@ -248,7 +251,7 @@ export function IdeasView({
           <div class="taskflow-search">
             <oj-c-input-search
               aria-label="Search ideas"
-              placeholder="Search ideas by title, hook, or tag..."
+              placeholder="Search ideas by title, summary, or tag..."
               value={searchQuery}
               onrawValueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
               onvalueChanged={(e) => setSearchQuery(e.detail.value ?? "")}
@@ -271,7 +274,7 @@ export function IdeasView({
 
       <section class="oj-panel taskflow-card taskflow-list-panel">
         <oj-c-list-view
-          aria-label="Content ideas list"
+          aria-label="Engineering ideas list"
           data={ideasDP}
           selectionMode="none"
           gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
@@ -313,7 +316,12 @@ export function IdeasView({
                   )}
                   <div slot="trailing" class="oj-flex creator-item-badges">
                     <oj-c-badge
-                      label={item.category}
+                      label={
+                        IDEA_CATEGORIES.find(
+                          (categoryOption) =>
+                            categoryOption.value === item.category
+                        )?.label ?? item.category
+                      }
                       variant="neutralSubtle"
                       size="sm"
                     />
@@ -327,12 +335,32 @@ export function IdeasView({
                     />
                   </div>
                   <div slot="action" class="oj-flex creator-item-actions">
-                    <oj-c-button
-                      label="Turn into Script"
-                      chroming="outlined"
-                      size="sm"
-                      onojAction={() => onConvertToScript(item)}
-                    />
+                    {item.status === "scripted" && (
+                      <>
+                        <oj-c-button
+                          label={
+                            linkedTaskIdeaIds.has(item.id)
+                              ? "Task Created"
+                              : "Create Task"
+                          }
+                          chroming="outlined"
+                          size="sm"
+                          disabled={linkedTaskIdeaIds.has(item.id)}
+                          onojAction={() => onCreateTask(item)}
+                        />
+                        <oj-c-button
+                          label={
+                            item.linkedProjectId
+                              ? "Project Linked"
+                              : "Create Project"
+                          }
+                          chroming="outlined"
+                          size="sm"
+                          disabled={Boolean(item.linkedProjectId)}
+                          onojAction={() => onCreateProject(item)}
+                        />
+                      </>
+                    )}
                     <oj-c-button
                       label="Edit"
                       chroming="borderless"
@@ -364,7 +392,7 @@ export function IdeasView({
               <div class="taskflow-empty">
                 <p class="oj-typography-body-md oj-text-color-secondary">
                   {ideas.length === 0
-                    ? "No ideas captured yet. Use Create Idea to capture your first content spark."
+                    ? "No ideas yet. Create one to capture a feature, improvement, or technical approach."
                     : "No ideas match the active filter or search."}
                 </p>
               </div>
@@ -375,7 +403,7 @@ export function IdeasView({
 
       <oj-c-dialog
         opened={newDialogOpen}
-        dialogTitle="Create Content Idea"
+        dialogTitle="Create Engineering Idea"
         cancelBehavior="icon"
         modality="modal"
         width="560px"
@@ -389,7 +417,7 @@ export function IdeasView({
                 labelHint="Idea title"
                 labelEdge="top"
                 userAssistanceDensity="compact"
-                placeholder="e.g. 5 Editing Cuts That Double Watch Time"
+                placeholder="e.g. Add offline support to the mobile client"
                 clearIcon="conditional"
                 value={title}
                 onrawValueChanged={(e) => setTitle(e.detail.value ?? "")}
@@ -397,7 +425,7 @@ export function IdeasView({
               />
             </div>
             <oj-c-select-single
-              labelHint="Category"
+              labelHint="Idea type"
               labelEdge="top"
               userAssistanceDensity="compact"
               data={IDEA_CATEGORY_DP}
@@ -435,17 +463,17 @@ export function IdeasView({
               labelHint="Tags (comma separated)"
               labelEdge="top"
               userAssistanceDensity="compact"
-              placeholder="hooks, storytelling, retention"
+              placeholder="performance, reliability, developer-experience"
               value={tagsRaw}
               onrawValueChanged={(e) => setTagsRaw(e.detail.value ?? "")}
               onvalueChanged={(e) => setTagsRaw(e.detail.value ?? "")}
             />
             <div class="creator-span-full">
               <oj-c-input-text
-                labelHint="Opening hook"
+                labelHint="Problem / opportunity"
                 labelEdge="top"
                 userAssistanceDensity="compact"
-                placeholder="What grabs attention in the first 5 seconds?"
+                placeholder="What problem does this solve, or what could be improved?"
                 value={hook}
                 onrawValueChanged={(e) => setHook(e.detail.value ?? "")}
                 onvalueChanged={(e) => setHook(e.detail.value ?? "")}
@@ -453,11 +481,11 @@ export function IdeasView({
             </div>
             <div class="creator-span-full">
               <oj-c-text-area
-                labelHint="Notes & outline"
+                labelHint="Technical approach / notes"
                 labelEdge="top"
                 userAssistanceDensity="compact"
                 rows={3}
-                placeholder="Key talking points, visuals, references..."
+                placeholder="Possible implementation, tradeoffs, dependencies, or references..."
                 value={notes}
                 onrawValueChanged={(e) => setNotes(e.detail.value ?? "")}
                 onvalueChanged={(e) => setNotes(e.detail.value ?? "")}
@@ -482,7 +510,7 @@ export function IdeasView({
 
       <oj-c-dialog
         opened={editingIdea !== null}
-        dialogTitle="Edit Content Idea"
+        dialogTitle="Edit Engineering Idea"
         cancelBehavior="icon"
         modality="modal"
         width="540px"
@@ -500,7 +528,7 @@ export function IdeasView({
               onvalueChanged={(e) => setEditTitle(e.detail.value ?? "")}
             />
             <oj-c-select-single
-              labelHint="Category"
+              labelHint="Idea type"
               labelEdge="top"
               data={IDEA_CATEGORY_DP}
               itemText={(ctx) =>
@@ -542,7 +570,7 @@ export function IdeasView({
               onvalueChanged={(e) => setEditTagsRaw(e.detail.value ?? "")}
             />
             <oj-c-input-text
-              labelHint="Opening hook"
+              labelHint="Problem / opportunity"
               labelEdge="top"
               value={editHook}
               onrawValueChanged={(e) => setEditHook(e.detail.value ?? "")}

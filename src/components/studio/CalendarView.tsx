@@ -18,14 +18,12 @@ import { formatIsoTime } from "./storage";
 import type {
   ExportScope,
   Project,
-  PublicationRecord,
   ScheduleEvent
 } from "./types";
 
 type Props = Readonly<{
   schedule: ScheduleEvent[];
   projects: Project[];
-  publications: PublicationRecord[];
   onNavigateSchedule: () => void;
   onExport: (scope: ExportScope) => void;
 }>;
@@ -64,7 +62,6 @@ function getCalendarDays(month: Date): Date[] {
 export function CalendarView({
   schedule,
   projects,
-  publications,
   onNavigateSchedule,
   onExport
 }: Props) {
@@ -98,20 +95,11 @@ export function CalendarView({
           date: project.targetDate,
           time: "",
           kind: "Deadline",
-          details: `Assignee: ${project.assignee}`,
+          details: `Owner: ${project.assignee}`,
           completed: project.status === "completed"
         })),
-      ...publications.map((item) => ({
-        id: `published:${item.id}`,
-        title: item.title,
-        date: item.publishedAt,
-        time: "",
-        kind: `Published - ${item.platform}`,
-        details: `${item.views.toLocaleString()} views`,
-        completed: true
-      }))
     ],
-    [schedule, projects, publications]
+    [schedule, projects]
   );
   const eventCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -154,9 +142,9 @@ export function CalendarView({
       <section class="oj-panel taskflow-card">
         <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
           <div>
-            <h2 class="oj-typography-heading-sm taskflow-section-title">Content Calendar</h2>
+            <h2 class="oj-typography-heading-sm taskflow-section-title">Engineering Calendar</h2>
             <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
-              Review shoot days, deadlines, and publishing dates in one view.
+              Review development sessions, meetings, and project deadlines in one view.
             </p>
           </div>
           <div class="oj-flex creator-item-actions">
@@ -175,130 +163,148 @@ export function CalendarView({
             />
           </div>
         </div>
+      </section>
 
-        <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-calendar-heading">
-          <oj-c-button
-            label="Previous month"
-            chroming="outlined"
-            size="sm"
-            onojAction={() => moveMonth(-1)}
-          />
-          <h3 class="oj-typography-heading-xs creator-calendar-month">
-            {visibleMonth.toLocaleDateString(undefined, {
-              month: "long",
-              year: "numeric"
-            })}
-          </h3>
-          <oj-c-button
-            label="Next month"
-            chroming="outlined"
-            size="sm"
-            onojAction={() => moveMonth(1)}
-          />
-        </div>
+      <div class="devflow-calendar-layout">
+        <section class="oj-panel taskflow-card">
+          <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-calendar-heading">
+            <oj-c-button
+              label="Previous month"
+              chroming="outlined"
+              size="sm"
+              onojAction={() => moveMonth(-1)}
+            />
+            <h3 class="oj-typography-heading-xs creator-calendar-month">
+              {visibleMonth.toLocaleDateString(undefined, {
+                month: "long",
+                year: "numeric"
+              })}
+            </h3>
+            <oj-c-button
+              label="Next month"
+              chroming="outlined"
+              size="sm"
+              onojAction={() => moveMonth(1)}
+            />
+          </div>
 
-        <div class="creator-calendar-grid" role="grid" aria-label="Monthly schedule">
-          {WEEKDAYS.map((day) => (
-            <div key={day} class="creator-calendar-weekday" role="columnheader">
-              {day}
-            </div>
-          ))}
-          {dates.map((date) => {
-            const isoDate = toLocalIso(date);
-            const inMonth = date.getMonth() === visibleMonth.getMonth();
-            const count = eventCounts.get(isoDate) ?? 0;
-            const isSelected = selectedDate === isoDate;
-            return (
+          <div
+            class="creator-calendar-grid"
+            role="grid"
+            aria-label="Monthly schedule"
+          >
+            {WEEKDAYS.map((day) => (
               <div
-                key={isoDate}
-                class={
-                  inMonth
-                    ? "creator-calendar-day"
-                    : "creator-calendar-day is-outside-month"
-                }
-                role="gridcell"
-                aria-selected={isSelected}
+                key={day}
+                class="creator-calendar-weekday"
+                role="columnheader"
               >
-                <oj-c-button
-                  label={String(date.getDate())}
-                  tooltip={`${isoDate}${count ? ` - ${count} events` : ""}`}
-                  chroming={isSelected ? "callToAction" : "borderless"}
-                  size="sm"
-                  onojAction={() => {
-                    if (!inMonth) {
-                      setVisibleMonth(
-                        new Date(date.getFullYear(), date.getMonth(), 1)
-                      );
-                    }
-                    setSelectedDate(isoDate);
-                  }}
-                />
-                {count > 0 && (
+                {day}
+              </div>
+            ))}
+            {dates.map((date) => {
+              const isoDate = toLocalIso(date);
+              const inMonth = date.getMonth() === visibleMonth.getMonth();
+              const count = eventCounts.get(isoDate) ?? 0;
+              const isSelected = selectedDate === isoDate;
+              return (
+                <div
+                  key={isoDate}
+                  class={
+                    inMonth
+                      ? "creator-calendar-day"
+                      : "creator-calendar-day is-outside-month"
+                  }
+                  role="gridcell"
+                  aria-selected={isSelected}
+                >
+                  <oj-c-button
+                    label={String(date.getDate())}
+                    tooltip={`${isoDate}${count ? ` - ${count} events` : ""}`}
+                    chroming={isSelected ? "callToAction" : "borderless"}
+                    size="sm"
+                    onojAction={() => {
+                      if (!inMonth) {
+                        setVisibleMonth(
+                          new Date(date.getFullYear(), date.getMonth(), 1)
+                        );
+                      }
+                      setSelectedDate(isoDate);
+                    }}
+                  />
+                  {count > 0 && (
+                    <oj-c-badge
+                      label={String(count)}
+                      variant="infoSubtle"
+                      size="sm"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section class="oj-panel taskflow-card taskflow-list-panel">
+          <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
+            <h3 class="oj-typography-heading-xs taskflow-section-title">
+              {selectedDateLabel}
+            </h3>
+            <span class="oj-typography-body-xs oj-text-color-secondary">
+              {selectedEvents.length}{" "}
+              {selectedEvents.length === 1 ? "event" : "events"}
+            </span>
+          </div>
+          <oj-c-list-view
+            aria-label={`Schedule for ${selectedDateLabel}`}
+            data={eventsDP}
+            selectionMode="none"
+            gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
+          >
+            <template
+              slot="itemTemplate"
+              render={(
+                ctx: CListViewElement.ItemTemplateContext<string, CalendarEntry>
+              ) => (
+                <oj-c-list-item-layout>
+                  <span class="oj-typography-body-md oj-text-color-primary">
+                    {ctx.data.title}
+                  </span>
+                  <span
+                    slot="secondary"
+                    class="oj-typography-body-xs oj-text-color-secondary"
+                  >
+                    {[
+                      ctx.data.time ? formatIsoTime(ctx.data.time) : "",
+                      ctx.data.details
+                    ]
+                      .filter(Boolean)
+                      .join(" | ")}
+                  </span>
                   <oj-c-badge
-                    label={String(count)}
-                    variant="infoSubtle"
+                    slot="trailing"
+                    label={ctx.data.kind}
+                    variant={
+                      ctx.data.completed ? "neutralSubtle" : "infoSubtle"
+                    }
                     size="sm"
                   />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section class="oj-panel taskflow-card taskflow-list-panel">
-        <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
-          <h3 class="oj-typography-heading-xs taskflow-section-title">
-            {selectedDateLabel}
-          </h3>
-          <span class="oj-typography-body-xs oj-text-color-secondary">
-            {selectedEvents.length} {selectedEvents.length === 1 ? "event" : "events"}
-          </span>
-        </div>
-        <oj-c-list-view
-          aria-label={`Schedule for ${selectedDateLabel}`}
-          data={eventsDP}
-          selectionMode="none"
-          gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
-        >
-          <template
-            slot="itemTemplate"
-            render={(
-              ctx: CListViewElement.ItemTemplateContext<string, CalendarEntry>
-            ) => (
-              <oj-c-list-item-layout>
-                <span class="oj-typography-body-md oj-text-color-primary">
-                  {ctx.data.title}
-                </span>
-                <span slot="secondary" class="oj-typography-body-xs oj-text-color-secondary">
-                  {[
-                    ctx.data.time ? formatIsoTime(ctx.data.time) : "",
-                    ctx.data.details
-                  ]
-                    .filter(Boolean)
-                    .join(" | ")}
-                </span>
-                <oj-c-badge
-                  slot="trailing"
-                  label={ctx.data.kind}
-                  variant={ctx.data.completed ? "neutralSubtle" : "infoSubtle"}
-                  size="sm"
-                />
-              </oj-c-list-item-layout>
-            )}
-          />
-          <template
-            slot="noData"
-            render={() => (
-              <div class="taskflow-empty">
-                <p class="oj-typography-body-sm oj-text-color-secondary">
-                  No events on this date.
-                </p>
-              </div>
-            )}
-          />
-        </oj-c-list-view>
-      </section>
+                </oj-c-list-item-layout>
+              )}
+            />
+            <template
+              slot="noData"
+              render={() => (
+                <div class="taskflow-empty">
+                  <p class="oj-typography-body-sm oj-text-color-secondary">
+                    No events on this date.
+                  </p>
+                </div>
+              )}
+            />
+          </oj-c-list-view>
+        </section>
+      </div>
     </div>
   );
 }

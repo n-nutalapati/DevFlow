@@ -61,9 +61,18 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: Props) {
         {todo.text}
       </span>
 
-      {(dueText || overdue) && (
+      {todo.description && (
         <span
           slot="secondary"
+          class="oj-typography-body-sm oj-text-color-secondary taskflow-item-description"
+        >
+          {todo.description}
+        </span>
+      )}
+
+      {(dueText || overdue) && (
+        <span
+          slot="tertiary"
           class={
             overdue
               ? "oj-typography-body-xs oj-text-color-danger"

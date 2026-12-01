@@ -19,6 +19,7 @@ export type SortMode = "newest" | "priority" | "dueDate";
 export type Todo = {
   id: string;
   text: string;
+  description: string;
   done: boolean;
   priority: Priority;
   dueDate: string | null;
@@ -34,13 +35,14 @@ export type TodoLinkOption = {
 
 export type NewTodo = {
   text: string;
+  description: string;
   priority: Priority;
   dueDate: string | null;
   linkedEntity: LinkedEntity | null;
 };
 
 export type TodoUpdate = Partial<
-  Pick<Todo, "text" | "priority" | "dueDate" | "linkedEntity">
+  Pick<Todo, "text" | "description" | "priority" | "dueDate" | "linkedEntity">
 >;
 
 export type ToastItem = {

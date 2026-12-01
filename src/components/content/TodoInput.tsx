@@ -13,8 +13,10 @@ import "oj-c/form-layout";
 import "oj-c/input-text";
 import "oj-c/select-single";
 import "oj-c/input-date-picker";
+import "oj-c/text-area";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
+import { getLocalTodayIso } from "./useTodos";
 import type { NewTodo, Priority, TodoLinkOption } from "./types";
 
 type Props = Readonly<{
@@ -25,8 +27,9 @@ type Props = Readonly<{
 export function TodoInput({ onAdd, linkOptions }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [text, setText] = useState("");
+  const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [dueDate, setDueDate] = useState<string | null>(null);
+  const [dueDate, setDueDate] = useState<string | null>(getLocalTodayIso());
   const [linkedEntityKey, setLinkedEntityKey] = useState("none");
   const linkDataProvider = useMemo(
     () =>
@@ -41,15 +44,17 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
   const resetForm = () => {
     setDialogOpen(false);
     setText("");
+    setDescription("");
     setPriority("medium");
-    setDueDate(null);
+    setDueDate(getLocalTodayIso());
     setLinkedEntityKey("none");
   };
 
   const openDialog = () => {
     setText("");
+    setDescription("");
     setPriority("medium");
-    setDueDate(null);
+    setDueDate(getLocalTodayIso());
     setLinkedEntityKey("none");
     setDialogOpen(true);
   };
@@ -59,6 +64,7 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
     if (!trimmed) return;
     onAdd({
       text: trimmed,
+      description,
       priority,
       dueDate,
       linkedEntity:
@@ -106,6 +112,19 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
                   submit();
                 }
               }}
+            />
+            <oj-c-text-area
+              labelHint="Description"
+              labelEdge="top"
+              rows={3}
+              placeholder="Add context, acceptance criteria, or implementation notes..."
+              value={description}
+              onrawValueChanged={(event) =>
+                setDescription(event.detail.value ?? "")
+              }
+              onvalueChanged={(event) =>
+                setDescription(event.detail.value ?? "")
+              }
             />
             <oj-c-select-single
               labelHint="Priority"

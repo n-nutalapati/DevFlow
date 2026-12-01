@@ -21,8 +21,8 @@ type Props = Readonly<{
 export const App = registerCustomElement(
   "app-root",
   ({
-    appName = "CreatorFlow",
-    appSubtitle = "Creator Studio & Task Manager"
+    appName = "DevFlow",
+    appSubtitle = "Developer Workspace"
   }: Props) => {
     useEffect(() => {
       Context.getPageContext().getBusyContext().applicationBootstrapComplete();

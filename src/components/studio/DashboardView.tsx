@@ -19,25 +19,16 @@ import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
 import { formatIsoTime, getInitials } from "./storage";
 import type {
-  ExportScope,
-  Idea,
   Project,
-  CreatorReference,
   CreatorNote,
-  PublicationRecord,
   ScheduleEvent,
-  Script,
   StudioTab
 } from "./types";
 
 type Props = Readonly<{
-  ideas: Idea[];
-  scripts: Script[];
   schedule: ScheduleEvent[];
   projects: Project[];
   notes: CreatorNote[];
-  publications: PublicationRecord[];
-  references: CreatorReference[];
   taskStats: {
     total: number;
     remaining: number;
@@ -45,33 +36,18 @@ type Props = Readonly<{
     completionPercent: number;
   };
   onNavigate: (tab: StudioTab) => void;
-  onOpenExport: (scope: ExportScope) => void;
-  onLoadSampleData: () => void;
 }>;
 
 export function DashboardView({
-  ideas,
-  scripts,
   schedule,
   projects,
   notes,
-  publications,
-  references,
   taskStats,
-  onNavigate,
-  onOpenExport,
-  onLoadSampleData
+  onNavigate
 }: Props) {
   const today = getLocalTodayIso();
 
   const metrics = useMemo(() => {
-    const readyIdeas = ideas.filter((i) => i.status === "ready").length;
-    const totalScenes = scripts.reduce((sum, s) => sum + s.scenes.length, 0);
-    const totalDialogues = scripts.reduce(
-      (sum, s) =>
-        sum + s.scenes.reduce((scSum, sc) => scSum + sc.dialogues.length, 0),
-      0
-    );
     const upcomingEvents = schedule.filter((e) => !e.completed);
     const todayEvents = upcomingEvents.filter((e) => e.date === today).length;
     const remindersOn = upcomingEvents.filter((e) => e.reminderEnabled).length;
@@ -81,20 +57,14 @@ export function DashboardView({
     const futureProjects = projects.filter(
       (p) => p.status === "future"
     ).length;
-    const totalViews = publications.reduce((sum, item) => sum + item.views, 0);
-
     return {
-      readyIdeas,
-      totalScenes,
-      totalDialogues,
       upcomingEventsCount: upcomingEvents.length,
       todayEvents,
       remindersOn,
       ongoingProjects,
-      futureProjects,
-      totalViews
+      futureProjects
     };
-  }, [ideas, scripts, schedule, projects, publications, today]);
+  }, [schedule, projects, today]);
 
   const upcomingSchedule = useMemo(
     () =>
@@ -131,64 +101,36 @@ export function DashboardView({
     [activeProjects]
   );
 
-  const isStudioEmpty =
-    ideas.length === 0 &&
-    scripts.length === 0 &&
-    schedule.length === 0 &&
-    projects.length === 0 &&
-    notes.length === 0 &&
-    references.length === 0 &&
-    publications.length === 0;
-
   return (
     <div class="creator-stack">
       <section class="oj-panel taskflow-card creator-hero">
         <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-hero-row">
           <div>
             <h2 class="oj-typography-heading-sm taskflow-section-title">
-              Creator Studio Dashboard
+              Developer Workspace
             </h2>
             <p class="oj-typography-body-sm oj-text-color-secondary taskflow-summary-subtitle">
-              Track your ideas, multi-speaker scripts, production schedule,
-              projects, and daily tasks in one place.
+              Keep engineering projects, tasks, technical notes, and important dates in one place.
             </p>
-          </div>
-          <div class="oj-flex creator-hero-actions">
-            {isStudioEmpty && (
-              <oj-c-button
-                label="Load Sample Data"
-                chroming="outlined"
-                onojAction={onLoadSampleData}
-              />
-            )}
-            <oj-c-button
-              label="Export Studio"
-              chroming="callToAction"
-              onojAction={() => onOpenExport({ kind: "all" })}
-            />
           </div>
         </div>
       </section>
 
-      <section class="creator-kpi-grid" aria-label="Studio KPIs">
+      <section class="creator-kpi-grid" aria-label="Developer workspace overview">
         <oj-c-action-card
           bgColor="neutral-0"
-          onojAction={() => onNavigate("ideas")}
+          onojAction={() => onNavigate("tasks")}
         >
           <div class="creator-kpi-card">
             <span class="oj-typography-body-xs oj-text-color-secondary">
-              Ideas
+              Tasks
             </span>
             <strong class="oj-typography-heading-md creator-kpi-value">
-              {ideas.length}
+              {taskStats.remaining}
             </strong>
-            <div class="oj-flex creator-kpi-meta">
-              <oj-c-badge
-                label={`${metrics.readyIdeas} Ready`}
-                variant="successSubtle"
-                size="sm"
-              />
-            </div>
+            <span class="oj-typography-body-xs oj-text-color-secondary">
+              {taskStats.completed} completed
+            </span>
           </div>
         </oj-c-action-card>
 
@@ -204,34 +146,8 @@ export function DashboardView({
               {notes.length}
             </strong>
             <span class="oj-typography-body-xs oj-text-color-secondary">
-              Research and production notes
+              Technical decisions and working notes
             </span>
-          </div>
-        </oj-c-action-card>
-
-        <oj-c-action-card
-          bgColor="neutral-0"
-          onojAction={() => onNavigate("scripts")}
-        >
-          <div class="creator-kpi-card">
-            <span class="oj-typography-body-xs oj-text-color-secondary">
-              Scripts
-            </span>
-            <strong class="oj-typography-heading-md creator-kpi-value">
-              {scripts.length}
-            </strong>
-            <div class="oj-flex creator-kpi-meta">
-              <oj-c-badge
-                label={`${metrics.totalScenes} Scenes`}
-                variant="infoSubtle"
-                size="sm"
-              />
-              <oj-c-badge
-                label={`${metrics.totalDialogues} Lines`}
-                variant="neutralSubtle"
-                size="sm"
-              />
-            </div>
           </div>
         </oj-c-action-card>
 
@@ -263,7 +179,7 @@ export function DashboardView({
 
         <oj-c-action-card
           bgColor="neutral-0"
-          onojAction={() => onNavigate("planning")}
+          onojAction={() => onNavigate("projects")}
         >
           <div class="creator-kpi-card">
             <span class="oj-typography-body-xs oj-text-color-secondary">
@@ -274,12 +190,12 @@ export function DashboardView({
             </strong>
             <div class="oj-flex creator-kpi-meta">
               <oj-c-badge
-                label={`${metrics.ongoingProjects} Ongoing`}
+                label={`${metrics.ongoingProjects} Active`}
                 variant="infoSubtle"
                 size="sm"
               />
               <oj-c-badge
-                label={`${metrics.futureProjects} Future`}
+                label={`${metrics.futureProjects} Planned`}
                 variant="warningSubtle"
                 size="sm"
               />
@@ -292,7 +208,7 @@ export function DashboardView({
         <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
           <div>
             <h3 class="oj-typography-heading-xs taskflow-section-title">
-              Daily Tasks Progress
+              Task Progress
             </h3>
             <span class="oj-typography-body-xs oj-text-color-secondary">
               {taskStats.total === 0
@@ -309,7 +225,7 @@ export function DashboardView({
         </div>
         <div class="taskflow-progress">
           <oj-c-meter-bar
-            aria-label="Daily tasks progress"
+            aria-label="Task completion progress"
             min={0}
             max={100}
             value={taskStats.completionPercent}
@@ -388,17 +304,17 @@ export function DashboardView({
         <div class="oj-panel taskflow-card">
           <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
             <h3 class="oj-typography-heading-xs taskflow-section-title">
-              Ongoing & Future Projects
+              Active & Planned Projects
             </h3>
             <oj-c-button
-              label="Plan"
+              label="Manage"
               chroming="borderless"
               size="sm"
-              onojAction={() => onNavigate("planning")}
+              onojAction={() => onNavigate("projects")}
             />
           </div>
           <oj-c-list-view
-            aria-label="Active creator projects"
+            aria-label="Active engineering projects"
             data={projectsDP}
             selectionMode="none"
             gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
@@ -423,7 +339,7 @@ export function DashboardView({
                     slot="secondary"
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
-                    {`Assignee: ${ctx.data.assignee || "Unassigned"}${
+                    {`Owner: ${ctx.data.assignee || "Unassigned"}${
                       ctx.data.targetDate
                         ? ` • Target ${ctx.data.targetDate}`
                         : ""
@@ -432,7 +348,7 @@ export function DashboardView({
                   <oj-c-badge
                     slot="trailing"
                     label={
-                      ctx.data.status === "ongoing" ? "Ongoing" : "Future"
+                      ctx.data.status === "ongoing" ? "Active" : "Planned"
                     }
                     variant={
                       ctx.data.status === "ongoing"

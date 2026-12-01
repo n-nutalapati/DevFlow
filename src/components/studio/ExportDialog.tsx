@@ -92,20 +92,15 @@ export function ExportDialog({
 
   const scopeOptions = useMemo<StudioOption[]>(() => {
     const items: StudioOption[] = [
-      { value: "all", label: "Full Creator Studio (All Modules)" },
+      {
+        value: "all",
+        label: "Workspace (Ideas, Projects, Tasks, Schedule, Notes)"
+      },
       { value: "ideas", label: `All Ideas (${data.ideas.length})` },
       { value: "schedule", label: `Schedule & Reminders (${data.schedule.length})` },
       { value: "projects", label: `All Projects (${data.projects.length})` },
-      { value: "notes", label: `Notes (${data.notes.length})` },
-      { value: "references", label: `References (${data.references.length})` },
-      { value: "performance", label: `Performance (${data.publications.length})` }
+      { value: "notes", label: `Notes (${data.notes.length})` }
     ];
-    for (const script of data.scripts) {
-      items.push({
-        value: `script:${script.id}`,
-        label: `Script: ${script.title}`
-      });
-    }
     for (const idea of data.ideas) {
       items.push({
         value: `idea:${idea.id}`,
@@ -119,7 +114,7 @@ export function ExportDialog({
       });
     }
     return items;
-  }, [data]);
+  }, [data.ideas, data.schedule.length, data.projects]);
 
   const scopeDP = useMemo(
     () =>
@@ -166,7 +161,7 @@ export function ExportDialog({
   return (
     <oj-c-dialog
       opened={opened}
-      dialogTitle="Export Creator Studio"
+      dialogTitle="Export Developer Workspace"
       cancelBehavior="icon"
       modality="modal"
       width="620px"

@@ -23,22 +23,22 @@ export type StudioOption<V extends string = string> = {
 export const NO_PROJECT_KEY = "__none__";
 
 export const IDEA_CATEGORIES: StudioOption<IdeaCategory>[] = [
-  { value: "Video", label: "Video" },
-  { value: "Short / Reel", label: "Short / Reel" },
-  { value: "Podcast", label: "Podcast" },
-  { value: "Article", label: "Article" },
-  { value: "Series", label: "Series" }
+  { value: "Video", label: "Feature" },
+  { value: "Short / Reel", label: "Bug / Fix" },
+  { value: "Podcast", label: "Tooling" },
+  { value: "Article", label: "Architecture" },
+  { value: "Series", label: "Other" }
 ];
 
 export const IDEA_STATUSES: StudioOption<IdeaStatus>[] = [
-  { value: "spark", label: "Spark" },
+  { value: "spark", label: "New" },
   { value: "researching", label: "Researching" },
   { value: "ready", label: "Ready" },
-  { value: "scripted", label: "Scripted" },
-  { value: "production", label: "In Production" },
+  { value: "scripted", label: "Accepted" },
+  { value: "production", label: "In Progress" },
   { value: "review", label: "In Review" },
-  { value: "scheduled", label: "Scheduled" },
-  { value: "published", label: "Published" },
+  { value: "scheduled", label: "Planned" },
+  { value: "published", label: "Completed" },
   { value: "archived", label: "Archived" }
 ];
 
@@ -51,11 +51,11 @@ export const SCRIPT_FORMATS: StudioOption<ScriptFormat>[] = [
 ];
 
 export const SCHEDULE_TYPES: StudioOption<ScheduleEventType>[] = [
-  { value: "Shoot", label: "Shoot" },
-  { value: "Edit", label: "Edit" },
-  { value: "Publish", label: "Publish" },
+  { value: "Development", label: "Development" },
+  { value: "Code Review", label: "Code Review" },
+  { value: "Deployment", label: "Deployment" },
   { value: "Meeting", label: "Meeting" },
-  { value: "Brainstorm", label: "Brainstorm" }
+  { value: "Planning", label: "Planning" }
 ];
 
 export const REMINDER_LEAD_OPTIONS: StudioOption[] = [
@@ -67,8 +67,8 @@ export const REMINDER_LEAD_OPTIONS: StudioOption[] = [
 ];
 
 export const PROJECT_STATUSES: StudioOption<ProjectStatus>[] = [
-  { value: "ongoing", label: "Ongoing" },
-  { value: "future", label: "Future" },
+  { value: "ongoing", label: "Active" },
+  { value: "future", label: "Planned" },
   { value: "completed", label: "Completed" }
 ];
 

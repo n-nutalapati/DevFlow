@@ -9,7 +9,7 @@ import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import ArrayDataProvider = require("ojs/ojarraydataprovider");
 import "oj-c/message-toast";
-import { useTodos } from "./useTodos";
+import { getLocalTodayIso, useTodos } from "./useTodos";
 import { TodoSummary } from "./TodoSummary";
 import { TodoInput } from "./TodoInput";
 import { TodoFilters } from "./TodoFilters";
@@ -19,30 +19,30 @@ import type { ToastItem, Todo, TodoLinkOption } from "./types";
 import "oj-c/button";
 import { DashboardView } from "../studio/DashboardView";
 import { ExportDialog } from "../studio/ExportDialog";
+import { GlobalSearch } from "../studio/GlobalSearch";
 import { IdeasView } from "../studio/IdeasView";
 import { CalendarView } from "../studio/CalendarView";
 import { NotesView } from "../studio/NotesView";
 import { PlanningView } from "../studio/PlanningView";
-import { PipelineView } from "../studio/PipelineView";
-import { ReferencesView } from "../studio/ReferencesView";
 import { ScheduleView } from "../studio/ScheduleView";
-import { ScriptsView } from "../studio/ScriptsView";
+import { BookmarksView } from "../studio/BookmarksView";
+import { useBookmarks } from "../studio/useBookmarks";
 import { useStudio } from "../studio/useStudio";
 import type {
   ExportScope,
+  Idea,
   LinkedEntity,
   StudioTab
 } from "../studio/types";
 
 const STUDIO_TABS: { value: StudioTab; label: string }[] = [
   { value: "dashboard", label: "Dashboard" },
-  { value: "pipeline", label: "Pipeline" },
   { value: "ideas", label: "Ideas" },
-  { value: "scripts", label: "Scripts" },
+  { value: "projects", label: "Projects" },
   { value: "schedule", label: "Schedule" },
   { value: "calendar", label: "Calendar" },
-  { value: "planning", label: "Planning" },
   { value: "notes", label: "Notes" },
+  { value: "bookmarks", label: "Bookmarks" },
   { value: "tasks", label: "Tasks" }
 ];
 
@@ -72,22 +72,28 @@ export function Content() {
   } = useTodos();
 
   const studio = useStudio(notify);
+  const bookmarks = useBookmarks(notify);
+  const linkedTaskIdeaIds = useMemo(
+    () =>
+      new Set(
+        todos
+          .flatMap((todo) =>
+            todo.linkedEntity?.type === "idea" ? [todo.linkedEntity.id] : []
+          )
+      ),
+    [todos]
+  );
   const todoLinkOptions = useMemo<TodoLinkOption[]>(() => {
     const linkedItems: LinkedEntity[] = [
-      ...studio.projects.map((item) => ({
-        type: "project" as const,
-        id: item.id,
-        label: `Project: ${item.name}`
-      })),
       ...studio.ideas.map((item) => ({
         type: "idea" as const,
         id: item.id,
         label: `Idea: ${item.title}`
       })),
-      ...studio.scripts.map((item) => ({
-        type: "script" as const,
+      ...studio.projects.map((item) => ({
+        type: "project" as const,
         id: item.id,
-        label: `Script: ${item.title}`
+        label: `Project: ${item.name}`
       })),
       ...studio.schedule.map((item) => ({
         type: "schedule" as const,
@@ -108,16 +114,47 @@ export function Content() {
         linkedEntity: item
       }))
     ];
-  }, [
-    studio.ideas,
-    studio.notes,
-    studio.projects,
-    studio.schedule,
-    studio.scripts
-  ]);
+  }, [studio.ideas, studio.notes, studio.projects, studio.schedule]);
+  const ideaDetails = (idea: Idea) =>
+    [
+      idea.hook.trim()
+        ? `Problem / opportunity:\n${idea.hook.trim()}`
+        : "",
+      idea.notes.trim()
+        ? `Technical approach:\n${idea.notes.trim()}`
+        : "",
+      idea.tags.length > 0 ? `Tags: ${idea.tags.join(", ")}` : ""
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  const createTaskFromIdea = (idea: Idea) => {
+    add({
+      text: idea.title,
+      description: ideaDetails(idea),
+      priority: "medium",
+      dueDate: getLocalTodayIso(),
+      linkedEntity: {
+        type: "idea",
+        id: idea.id,
+        label: `Idea: ${idea.title}`
+      }
+    });
+  };
+  const createProjectFromIdea = (idea: Idea) => {
+    const project = studio.addProject({
+      name: idea.title,
+      description: ideaDetails(idea),
+      status: "future",
+      assignee: "Unassigned",
+      targetDate: null,
+      deliverables: ""
+    });
+    if (project) {
+      studio.updateIdea(idea.id, { linkedProjectId: project.id });
+    }
+  };
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
   const [activeTab, setActiveTab] = useState<StudioTab>("dashboard");
-  const [activeScriptId, setActiveScriptId] = useState<string | null>(null);
   const [exportScope, setExportScope] = useState<ExportScope>({ kind: "all" });
   const [exportOpened, setExportOpened] = useState(false);
 
@@ -139,7 +176,7 @@ export function Content() {
       role="main"
       class="oj-web-applayout-max-width oj-web-applayout-content taskflow-main creator-main"
     >
-      <nav class="creator-navigation" aria-label="Creator Studio sections">
+      <nav class="creator-navigation" aria-label="Developer workspace sections">
         {STUDIO_TABS.map((tab) => (
           <oj-c-button
             key={tab.value}
@@ -150,57 +187,22 @@ export function Content() {
           />
         ))}
       </nav>
+      <GlobalSearch
+        projects={studio.projects}
+        tasks={todos}
+        ideas={studio.ideas}
+        notes={studio.notes}
+        bookmarkGroups={bookmarks.groups}
+        onNavigate={setActiveTab}
+      />
 
       {activeTab === "dashboard" && (
         <DashboardView
-          ideas={studio.ideas}
-          scripts={studio.scripts}
           schedule={studio.schedule}
           projects={studio.projects}
           notes={studio.notes}
-          publications={studio.publications}
-          references={studio.references}
           taskStats={stats}
           onNavigate={setActiveTab}
-          onOpenExport={openExport}
-          onLoadSampleData={studio.loadSampleData}
-        />
-      )}
-      {activeTab === "ideas" && (
-        <IdeasView
-          ideas={studio.ideas}
-          projects={studio.projects}
-          onAdd={studio.addIdea}
-          onUpdate={studio.updateIdea}
-          onRemove={(id) => {
-            unlinkEntity("idea", id);
-            studio.removeIdea(id);
-          }}
-          onConvertToScript={studio.convertIdeaToScript}
-          onExport={openExport}
-        />
-      )}
-      {activeTab === "pipeline" && (
-        <PipelineView
-          ideas={studio.ideas}
-          onUpdate={studio.updateIdea}
-          onNavigateIdeas={() => setActiveTab("ideas")}
-          onExport={openExport}
-        />
-      )}
-      {activeTab === "scripts" && (
-        <ScriptsView
-          scripts={studio.scripts}
-          projects={studio.projects}
-          activeScriptId={activeScriptId}
-          onSelectScript={setActiveScriptId}
-          onAddScript={studio.addScript}
-          onUpdateScript={studio.updateScript}
-          onRemoveScript={(id) => {
-            unlinkEntity("script", id);
-            studio.removeScript(id);
-          }}
-          onExport={openExport}
         />
       )}
       {activeTab === "schedule" && (
@@ -216,20 +218,33 @@ export function Content() {
           onExport={openExport}
         />
       )}
+      {activeTab === "ideas" && (
+        <IdeasView
+          ideas={studio.ideas}
+          projects={studio.projects}
+          onAdd={studio.addIdea}
+          onUpdate={studio.updateIdea}
+          onRemove={(id) => {
+            unlinkEntity("idea", id);
+            studio.removeIdea(id);
+          }}
+          linkedTaskIdeaIds={linkedTaskIdeaIds}
+          onCreateTask={createTaskFromIdea}
+          onCreateProject={createProjectFromIdea}
+          onExport={openExport}
+        />
+      )}
       {activeTab === "calendar" && (
         <CalendarView
           schedule={studio.schedule}
           projects={studio.projects}
-          publications={studio.publications}
           onNavigateSchedule={() => setActiveTab("schedule")}
           onExport={openExport}
         />
       )}
-      {activeTab === "planning" && (
+      {activeTab === "projects" && (
         <PlanningView
           projects={studio.projects}
-          ideas={studio.ideas}
-          scripts={studio.scripts}
           schedule={studio.schedule}
           onAdd={studio.addProject}
           onUpdate={studio.updateProject}
@@ -241,34 +256,31 @@ export function Content() {
         />
       )}
       {activeTab === "notes" && (
-        <>
-          <NotesView
-            notes={studio.notes}
-            ideas={studio.ideas}
-            scripts={studio.scripts}
-            projects={studio.projects}
-            schedule={studio.schedule}
-            onAdd={studio.addNote}
-            onUpdate={studio.updateNote}
-            onRemove={(id) => {
-              unlinkEntity("note", id);
-              studio.removeNote(id);
-            }}
-            onExport={openExport}
-          />
-          <ReferencesView
-            references={studio.references}
-            ideas={studio.ideas}
-            scripts={studio.scripts}
-            projects={studio.projects}
-            schedule={studio.schedule}
-            notes={studio.notes}
-            onAdd={studio.addReference}
-            onUpdate={studio.updateReference}
-            onRemove={studio.removeReference}
-            onExport={openExport}
-          />
-        </>
+        <NotesView
+          notes={studio.notes}
+          ideas={studio.ideas}
+          projects={studio.projects}
+          schedule={studio.schedule}
+          onAdd={studio.addNote}
+          onUpdate={studio.updateNote}
+          onRemove={(id) => {
+            unlinkEntity("note", id);
+            studio.removeNote(id);
+          }}
+          onExport={openExport}
+        />
+      )}
+      {activeTab === "bookmarks" && (
+        <BookmarksView
+          groups={bookmarks.groups}
+          onAddGroup={bookmarks.addGroup}
+          onRenameGroup={bookmarks.renameGroup}
+          onRemoveGroup={bookmarks.removeGroup}
+          onAddLink={bookmarks.addLink}
+          onUpdateLink={bookmarks.updateLink}
+          onRemoveLink={bookmarks.removeLink}
+          onNotify={notify}
+        />
       )}
       {activeTab === "tasks" && (
         <>

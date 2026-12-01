@@ -81,18 +81,18 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     description: ""
   },
   {
-    value: "video-series",
-    label: "Video Series",
+    value: "software-project",
+    label: "Software Project",
     status: "ongoing",
-    deliverables: "Episode outline, main videos, short-form cutdowns",
-    description: "Audience:\nSeries promise:\nPublishing cadence:\nSuccess criteria:"
+    deliverables: "Implementation, tests, documentation, deployment",
+    description: "Problem:\nTechnical approach:\nDependencies:\nSuccess criteria:"
   },
   {
-    value: "podcast",
-    label: "Podcast Season",
+    value: "maintenance",
+    label: "Maintenance / Upgrade",
     status: "future",
-    deliverables: "Episode plan, recordings, edits, show notes, cover artwork",
-    description: "Season theme:\nTarget guests:\nRelease cadence:\nSuccess criteria:"
+    deliverables: "Dependency updates, compatibility checks, rollout plan",
+    description: "Current state:\nTarget state:\nRisks:\nValidation plan:"
   }
 ];
 
@@ -103,18 +103,9 @@ export const PROJECT_TEMPLATE_DP = new ArrayDataProvider<
 
 export const EVENT_TEMPLATES: StudioOption[] = [
   { value: "blank", label: "No checklist template" },
-  {
-    value: "shoot",
-    label: "Shoot day checklist"
-  },
-  {
-    value: "publish",
-    label: "Publish checklist"
-  },
-  {
-    value: "edit",
-    label: "Editing review checklist"
-  }
+  { value: "development", label: "Development session checklist" },
+  { value: "review", label: "Code review checklist" },
+  { value: "deployment", label: "Deployment checklist" }
 ];
 
 export const EVENT_TEMPLATE_DP = new ArrayDataProvider<string, StudioOption>(
@@ -124,7 +115,7 @@ export const EVENT_TEMPLATE_DP = new ArrayDataProvider<string, StudioOption>(
 
 export const EVENT_TEMPLATE_NOTES: Record<string, string> = {
   blank: "",
-  shoot: "Charge batteries\nCheck memory cards\nConfirm location and talent\nCapture B-roll",
-  publish: "Proof title and description\nCheck thumbnail and captions\nVerify publish time\nShare launch link",
-  edit: "Review rough cut\nCheck audio and captions\nConfirm graphics and credits\nExport final version"
+  development: "Review requirements\nImplement changes\nRun relevant tests\nUpdate documentation",
+  review: "Check correctness and edge cases\nReview tests\nCheck security and performance\nLeave actionable feedback",
+  deployment: "Confirm CI is green\nCheck configuration and migrations\nDeploy to target environment\nVerify health checks and rollback plan"
 };

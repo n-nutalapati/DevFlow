@@ -32,6 +32,20 @@ import type {
   ScriptScene
 } from "./types";
 
+function normalizeScheduleEvent(event: ScheduleEvent): ScheduleEvent {
+  const type =
+    event.type === "Shoot"
+      ? "Development"
+      : event.type === "Edit"
+        ? "Code Review"
+        : event.type === "Publish"
+          ? "Deployment"
+          : event.type === "Brainstorm"
+            ? "Planning"
+            : event.type;
+  return type === event.type ? event : { ...event, type };
+}
+
 export function useStudio(
   onNotify: (
     severity: "confirmation" | "info" | "warning" | "error",
@@ -46,7 +60,9 @@ export function useStudio(
     loadJsonArray(STORAGE_KEYS.scripts, isScript)
   );
   const [schedule, setSchedule] = useState<ScheduleEvent[]>(() =>
-    loadJsonArray(STORAGE_KEYS.schedule, isScheduleEvent)
+    loadJsonArray(STORAGE_KEYS.schedule, isScheduleEvent).map(
+      normalizeScheduleEvent
+    )
   );
   const [projects, setProjects] = useState<Project[]>(() =>
     loadJsonArray(STORAGE_KEYS.projects, isProject)
@@ -258,9 +274,9 @@ export function useStudio(
   // Projects CRUD
   const addProject = (
     payload: Omit<Project, "id" | "createdAt" | "updatedAt">
-  ) => {
+  ): Project | null => {
     const name = payload.name.trim();
-    if (!name) return;
+    if (!name) return null;
     const now = new Date().toISOString();
     const project: Project = {
       ...payload,
@@ -271,6 +287,7 @@ export function useStudio(
     };
     setProjects((prev) => [project, ...prev]);
     onNotify("confirmation", "Project created", name);
+    return project;
   };
 
   const updateProject = (

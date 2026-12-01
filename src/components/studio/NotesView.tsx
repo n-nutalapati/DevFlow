@@ -26,14 +26,12 @@ import type {
   ExportScope,
   Idea,
   Project,
-  ScheduleEvent,
-  Script
+  ScheduleEvent
 } from "./types";
 
 type Props = Readonly<{
   notes: CreatorNote[];
   ideas: Idea[];
-  scripts: Script[];
   projects: Project[];
   schedule: ScheduleEvent[];
   onAdd: (payload: Omit<CreatorNote, "id" | "createdAt" | "updatedAt">) => void;
@@ -48,7 +46,6 @@ type Props = Readonly<{
 export function NotesView({
   notes,
   ideas,
-  scripts,
   projects,
   schedule,
   onAdd,
@@ -65,8 +62,8 @@ export function NotesView({
   const [query, setQuery] = useState("");
 
   const linkOptions = useMemo(
-    () => createLinkedEntityOptions({ ideas, scripts, projects, schedule }),
-    [ideas, scripts, projects, schedule]
+    () => createLinkedEntityOptions({ ideas, projects, schedule }),
+    [ideas, projects, schedule]
   );
   const linkDP = useMemo(
     () =>
@@ -229,7 +226,7 @@ export function NotesView({
               <div class="taskflow-empty">
                 <p class="oj-typography-body-sm oj-text-color-secondary">
                   {notes.length === 0
-                    ? "No notes yet. Use Create Note to add research or production notes."
+                    ? "No notes yet. Use Create Note to capture technical decisions or working notes."
                     : "No notes match your search."}
                 </p>
               </div>

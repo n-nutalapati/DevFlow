@@ -20,7 +20,7 @@ export function Header({ appName, appSubtitle }: Props) {
       <div class="oj-web-applayout-max-width oj-flex-bar oj-sm-align-items-center">
         <div class="oj-flex-bar-start oj-flex oj-sm-align-items-center taskflow-brand">
           <oj-c-avatar
-            initials="CF"
+            initials="DF"
             background="teal"
             size="sm"
             aria-label={appName}

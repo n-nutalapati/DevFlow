@@ -7,6 +7,7 @@
  */
 import type { Todo } from "../content/types";
 import { formatIsoTime } from "./storage";
+import { IDEA_CATEGORIES, IDEA_STATUSES } from "./studioOptions";
 import type {
   ExportFormat,
   ExportScope,
@@ -86,14 +87,20 @@ function scriptToText(script: Script, projectMap: Map<string, string>): string {
 }
 
 function ideasToText(ideas: Idea[], projectMap: Map<string, string>): string {
-  const lines: string[] = ["CONTENT IDEAS", "=".repeat(60)];
+  const lines: string[] = ["ENGINEERING IDEAS", "=".repeat(60)];
   if (ideas.length === 0) {
     lines.push("No ideas recorded.");
     return lines.join("\n");
   }
   ideas.forEach((idea, idx) => {
     lines.push("");
-    lines.push(`${idx + 1}. ${idea.title} [${idea.category} | ${idea.status}]`);
+    const category =
+      IDEA_CATEGORIES.find((option) => option.value === idea.category)?.label ??
+      idea.category;
+    const status =
+      IDEA_STATUSES.find((option) => option.value === idea.status)?.label ??
+      idea.status;
+    lines.push(`${idx + 1}. ${idea.title} [${category} | ${status}]`);
     if (idea.linkedProjectId && projectMap.has(idea.linkedProjectId)) {
       lines.push(`   Project: ${projectMap.get(idea.linkedProjectId)}`);
     }
@@ -101,10 +108,10 @@ function ideasToText(ideas: Idea[], projectMap: Map<string, string>): string {
       lines.push(`   Tags: ${idea.tags.join(", ")}`);
     }
     if (idea.hook) {
-      lines.push(`   Hook: ${idea.hook}`);
+      lines.push(`   Problem / opportunity: ${idea.hook}`);
     }
     if (idea.notes) {
-      lines.push(`   Notes: ${idea.notes}`);
+      lines.push(`   Technical approach: ${idea.notes}`);
     }
   });
   return lines.join("\n");
@@ -139,7 +146,7 @@ function scheduleToText(
 }
 
 function projectsToText(projects: Project[]): string {
-  const lines: string[] = ["PROJECT PLANNING", "=".repeat(60)];
+  const lines: string[] = ["PROJECTS", "=".repeat(60)];
   if (projects.length === 0) {
     lines.push("No projects planned.");
     return lines.join("\n");
@@ -147,7 +154,7 @@ function projectsToText(projects: Project[]): string {
   projects.forEach((proj, idx) => {
     lines.push("");
     lines.push(
-      `${idx + 1}. ${proj.name} [${proj.status.toUpperCase()}] — Assignee: ${
+      `${idx + 1}. ${proj.name} [${proj.status.toUpperCase()}] — Owner: ${
         proj.assignee || "Unassigned"
       }`
     );
@@ -155,7 +162,7 @@ function projectsToText(projects: Project[]): string {
       lines.push(`   Target Date: ${proj.targetDate}`);
     }
     if (proj.deliverables) {
-      lines.push(`   Deliverables: ${proj.deliverables}`);
+      lines.push(`   Technical scope: ${proj.deliverables}`);
     }
     if (proj.description) {
       lines.push(`   Description: ${proj.description}`);
@@ -174,6 +181,7 @@ function tasksToText(todos: Todo[]): string {
     const status = todo.done ? "Done" : "Active";
     const dueDate = todo.dueDate ? ` — Due: ${todo.dueDate}` : "";
     lines.push(`- [${status}] ${todo.text} (${todo.priority})${dueDate}`);
+    if (todo.description) lines.push(`  ${todo.description}`);
   });
   return lines.join("\n");
 }
@@ -307,7 +315,7 @@ export function buildExportOutput(
 ): { filename: string; content: string; mimeType: string; previewText: string } {
   const projectMap = new Map(data.projects.map((p) => [p.id, p.name]));
 
-  let title = "CreatorFlow Studio Export";
+  let title = "DevFlow Workspace Export";
   let textContent = "";
   let htmlBody = "";
 
@@ -323,28 +331,32 @@ export function buildExportOutput(
     if (idea) {
       title = idea.title;
       textContent = ideasToText([idea], projectMap);
+      const category =
+        IDEA_CATEGORIES.find((option) => option.value === idea.category)
+          ?.label ?? idea.category;
+      const status =
+        IDEA_STATUSES.find((option) => option.value === idea.status)?.label ??
+        idea.status;
       htmlBody = `<h1>${escapeHtml(idea.title)}</h1>
-<p class="meta"><strong>Category:</strong> ${escapeHtml(
-        idea.category
-      )} | <strong>Status:</strong> ${escapeHtml(idea.status)}</p>
-${idea.hook ? `<p><strong>Hook:</strong> ${escapeHtml(idea.hook)}</p>` : ""}
-${idea.notes ? `<p><strong>Notes:</strong> ${escapeHtml(idea.notes)}</p>` : ""}`;
+<p class="meta"><strong>Type:</strong> ${escapeHtml(
+        category
+      )} | <strong>Status:</strong> ${escapeHtml(status)}</p>
+${idea.hook ? `<p><strong>Problem / opportunity:</strong> ${escapeHtml(idea.hook)}</p>` : ""}
+${idea.notes ? `<p><strong>Technical approach:</strong> ${escapeHtml(idea.notes)}</p>` : ""}`;
     }
   } else if (scope.kind === "project") {
     const project = data.projects.find((p) => p.id === scope.projectId);
     if (project) {
       title = project.name;
-      const projIdeas = data.ideas.filter((i) => i.linkedProjectId === project.id);
-      const projScripts = data.scripts.filter(
-        (s) => s.linkedProjectId === project.id
-      );
       const projSched = data.schedule.filter(
         (e) => e.linkedProjectId === project.id
+      );
+      const projIdeas = data.ideas.filter(
+        (idea) => idea.linkedProjectId === project.id
       );
       textContent = [
         projectsToText([project]),
         projIdeas.length ? ideasToText(projIdeas, projectMap) : "",
-        projScripts.map((s) => scriptToText(s, projectMap)).join("\n\n"),
         projSched.length ? scheduleToText(projSched, projectMap) : ""
       ]
         .filter(Boolean)
@@ -352,7 +364,7 @@ ${idea.notes ? `<p><strong>Notes:</strong> ${escapeHtml(idea.notes)}</p>` : ""}`
       htmlBody = `<h1>${escapeHtml(project.name)}</h1>
 <p class="meta"><strong>Status:</strong> ${escapeHtml(
         project.status
-      )} | <strong>Assignee:</strong> ${escapeHtml(
+      )} | <strong>Owner:</strong> ${escapeHtml(
         project.assignee || "Unassigned"
       )}${
         project.targetDate
@@ -361,25 +373,42 @@ ${idea.notes ? `<p><strong>Notes:</strong> ${escapeHtml(idea.notes)}</p>` : ""}`
       }</p>
 ${
   project.deliverables
-    ? `<p><strong>Deliverables:</strong> ${escapeHtml(project.deliverables)}</p>`
+    ? `<p><strong>Technical scope:</strong> ${escapeHtml(project.deliverables)}</p>`
     : ""
 }
 ${
   project.description
     ? `<p>${escapeHtml(project.description)}</p>`
     : ""
-}
-${projIdeas.length > 0 ? `<h2>Linked Ideas</h2><table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${projIdeas
-        .map(
-          (idea) =>
-            `<tr><td>${escapeHtml(idea.title)}</td><td>${escapeHtml(
-              idea.category
-            )}</td><td>${escapeHtml(idea.status)}</td><td>${escapeHtml(
+}`;
+      if (projIdeas.length > 0) {
+        htmlBody += `<h2>Linked Ideas</h2>${projIdeas
+          .map((idea) => {
+            const category =
+              IDEA_CATEGORIES.find(
+                (option) => option.value === idea.category
+              )?.label ?? idea.category;
+            const status =
+              IDEA_STATUSES.find((option) => option.value === idea.status)
+                ?.label ?? idea.status;
+            return `<section><h3>${escapeHtml(idea.title)}</h3><p class="meta">${escapeHtml(
+              category
+            )} | ${escapeHtml(status)}</p>${
               idea.hook
-            )}</td></tr>`
-        )
-        .join("")}</table>` : ""}
-${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
+                ? `<p><strong>Problem / opportunity:</strong> ${escapeHtml(
+                    idea.hook
+                  )}</p>`
+                : ""
+            }${
+              idea.notes
+                ? `<p><strong>Technical approach:</strong> ${escapeHtml(
+                    idea.notes
+                  )}</p>`
+                : ""
+            }</section>`;
+          })
+          .join("")}`;
+      }
       if (projSched.length > 0) {
         htmlBody += `<h2>Linked Schedule</h2><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${projSched
           .map(
@@ -398,20 +427,28 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       }
     }
   } else if (scope.kind === "ideas") {
-    title = "CreatorFlow Ideas";
+    title = "DevFlow Ideas";
     textContent = ideasToText(data.ideas, projectMap);
-    htmlBody = `<h1>Content Ideas</h1><table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${data.ideas
+    htmlBody = `<h1>Engineering Ideas</h1><table><tr><th>Title</th><th>Type</th><th>Status</th><th>Problem / Opportunity</th></tr>${data.ideas
       .map(
-        (i) =>
-          `<tr><td>${escapeHtml(i.title)}</td><td>${escapeHtml(
-            i.category
-          )}</td><td>${escapeHtml(i.status)}</td><td>${escapeHtml(
-            i.hook
-          )}</td></tr>`
+        (idea) => {
+          const category =
+            IDEA_CATEGORIES.find(
+              (option) => option.value === idea.category
+            )?.label ?? idea.category;
+          const status =
+            IDEA_STATUSES.find((option) => option.value === idea.status)
+              ?.label ?? idea.status;
+          return `<tr><td>${escapeHtml(idea.title)}</td><td>${escapeHtml(
+            category
+          )}</td><td>${escapeHtml(status)}</td><td>${escapeHtml(
+            idea.hook
+          )}</td></tr>`;
+        }
       )
       .join("")}</table>`;
   } else if (scope.kind === "schedule") {
-    title = "CreatorFlow Schedule";
+    title = "DevFlow Schedule";
     textContent = scheduleToText(data.schedule, projectMap);
     htmlBody = `<h1>Schedule & Reminders</h1><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${data.schedule
       .map(
@@ -426,9 +463,9 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       )
       .join("")}</table>`;
   } else if (scope.kind === "projects") {
-    title = "CreatorFlow Projects";
+    title = "DevFlow Projects";
     textContent = projectsToText(data.projects);
-    htmlBody = `<h1>Project Planning</h1><table><tr><th>Project</th><th>Status</th><th>Assignee</th><th>Target Date</th><th>Deliverables</th></tr>${data.projects
+    htmlBody = `<h1>Projects</h1><table><tr><th>Project</th><th>Status</th><th>Owner</th><th>Target Date</th><th>Technical Scope</th></tr>${data.projects
       .map(
         (p) =>
           `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(
@@ -441,7 +478,7 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       )
       .join("")}</table>`;
   } else if (scope.kind === "notes") {
-    title = "CreatorFlow Notes";
+    title = "DevFlow Notes";
     textContent = notesToText(data.notes);
     htmlBody = `<h1>Notes</h1>${data.notes
       .map(
@@ -483,9 +520,9 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       )
       .join("")}</table>`;
   } else {
-    title = "CreatorFlow Full Studio Export";
+    title = "DevFlow Workspace Export";
     textContent = [
-      "CREATORFLOW — FULL STUDIO EXPORT",
+      "DEVFLOW WORKSPACE EXPORT",
       `Generated: ${new Date().toLocaleString()}`,
       "",
       projectsToText(data.projects),
@@ -496,19 +533,13 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       "",
       tasksToText(data.todos),
       "",
-      notesToText(data.notes),
-      "",
-      referencesToText(data.references),
-      "",
-      publicationsToText(data.publications),
-      "",
-      ...data.scripts.map((s) => scriptToText(s, projectMap))
+      notesToText(data.notes)
     ].join("\n");
 
-    htmlBody = `<h1>CreatorFlow — Full Studio Export</h1>
+    htmlBody = `<h1>DevFlow Workspace Export</h1>
 <p class="meta">Generated on ${escapeHtml(new Date().toLocaleString())}</p>
 <h2>Projects (${data.projects.length})</h2>
-<table><tr><th>Project</th><th>Status</th><th>Assignee</th><th>Target</th></tr>${data.projects
+<table><tr><th>Project</th><th>Status</th><th>Owner</th><th>Target</th></tr>${data.projects
       .map(
         (p) =>
           `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(
@@ -519,15 +550,21 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       )
       .join("")}</table>
 <h2>Ideas (${data.ideas.length})</h2>
-<table><tr><th>Title</th><th>Category</th><th>Status</th><th>Hook</th></tr>${data.ideas
-      .map(
-        (i) =>
-          `<tr><td>${escapeHtml(i.title)}</td><td>${escapeHtml(
-            i.category
-          )}</td><td>${escapeHtml(i.status)}</td><td>${escapeHtml(
-            i.hook
-          )}</td></tr>`
-      )
+<table><tr><th>Title</th><th>Type</th><th>Status</th><th>Problem / Opportunity</th></tr>${data.ideas
+      .map((idea) => {
+        const category =
+          IDEA_CATEGORIES.find(
+            (option) => option.value === idea.category
+          )?.label ?? idea.category;
+        const status =
+          IDEA_STATUSES.find((option) => option.value === idea.status)?.label ??
+          idea.status;
+        return `<tr><td>${escapeHtml(idea.title)}</td><td>${escapeHtml(
+          category
+        )}</td><td>${escapeHtml(status)}</td><td>${escapeHtml(
+          idea.hook
+        )}</td></tr>`;
+      })
       .join("")}</table>
 <h2>Schedule (${data.schedule.length})</h2>
 <table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th></tr>${data.schedule
@@ -541,14 +578,14 @@ ${projScripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
       )
       .join("")}</table>
 <h2>Tasks (${data.todos.length})</h2>
-<table><tr><th>Task</th><th>Status</th><th>Priority</th><th>Due Date</th></tr>${data.todos
+<table><tr><th>Task</th><th>Description</th><th>Status</th><th>Priority</th><th>Due Date</th></tr>${data.todos
       .map(
         (todo) =>
-          `<tr><td>${escapeHtml(todo.text)}</td><td>${
-            todo.done ? "Done" : "Active"
-          }</td><td>${escapeHtml(todo.priority)}</td><td>${escapeHtml(
-            todo.dueDate ?? "-"
-          )}</td></tr>`
+          `<tr><td>${escapeHtml(todo.text)}</td><td>${escapeHtml(
+            todo.description
+          )}</td><td>${todo.done ? "Done" : "Active"}</td><td>${escapeHtml(
+            todo.priority
+          )}</td><td>${escapeHtml(todo.dueDate ?? "-")}</td></tr>`
       )
       .join("")}</table>
 <h2>Notes (${data.notes.length})</h2>
@@ -559,28 +596,8 @@ ${data.notes
             note.content
           ).replace(/\n/g, "<br/>")}</p></section>`
       )
-      .join("")}
-<h2>References (${data.references.length})</h2>
-<table><tr><th>Title</th><th>Type</th><th>URL</th></tr>${data.references
-      .map(
-        (item) =>
-          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
-            item.kind
-          )}</td><td>${escapeHtml(item.url)}</td></tr>`
-      )
-      .join("")}</table>
-<h2>Performance (${data.publications.length})</h2>
-<table><tr><th>Content</th><th>Platform</th><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th></tr>${data.publications
-      .map(
-        (item) =>
-          `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(
-            item.platform
-          )}</td><td>${escapeHtml(item.publishedAt)}</td><td>${item.views}</td><td>${item.likes}</td><td>${item.comments}</td><td>${item.shares}</td></tr>`
-      )
-      .join("")}</table>
-${data.scripts.map((s) => scriptToHtml(s, projectMap)).join("")}`;
+      .join("")}`;
   }
-
   const baseName = slugify(title);
   if (format === "doc") {
     return {
