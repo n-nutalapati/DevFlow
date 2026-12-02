@@ -529,9 +529,235 @@ html[dir="rtl"] .demo-oracle-icon {
     width: 100%;
 }
 
+.creator-calendar-day.is-holiday-h1 {
+    background: rgba(46, 125, 50, 0.16);
+    border-color: #2e7d32;
+}
+
+.creator-calendar-day.is-holiday-h2 {
+    background: rgba(25, 118, 210, 0.16);
+    border-color: #1976d2;
+}
+
+.creator-calendar-day.is-holiday-f {
+    background: rgba(237, 108, 2, 0.16);
+    border-color: #ed6c02;
+}
+
+.creator-calendar-day.is-event-development {
+    border-top-color: #1976d2;
+}
+
+.creator-calendar-day.is-event-code-review {
+    border-top-color: #8e24aa;
+}
+
+.creator-calendar-day.is-event-deployment {
+    border-top-color: #d32f2f;
+}
+
+.creator-calendar-day.is-event-meeting {
+    border-top-color: #00796b;
+}
+
+.creator-calendar-day.is-event-planning {
+    border-top-color: #5e35b1;
+}
+
+.creator-calendar-day.is-event-shoot {
+    border-top-color: #c2185b;
+}
+
+.creator-calendar-day.is-event-edit {
+    border-top-color: #0277bd;
+}
+
+.creator-calendar-day.is-event-publish {
+    border-top-color: #388e3c;
+}
+
+.creator-calendar-day.is-event-brainstorm {
+    border-top-color: #7b1fa2;
+}
+
+.creator-calendar-day.is-event-deadline {
+    border-top-color: #e64a19;
+}
+
+.creator-calendar-day.is-event-holiday {
+    border-top-width: 1px;
+}
+
+.creator-calendar-event-indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 8px;
+}
+
+.creator-calendar-event-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.creator-calendar-event-dot.is-event-development { background: #1976d2; }
+.creator-calendar-event-dot.is-event-code-review { background: #8e24aa; }
+.creator-calendar-event-dot.is-event-deployment { background: #d32f2f; }
+.creator-calendar-event-dot.is-event-meeting { background: #00796b; }
+.creator-calendar-event-dot.is-event-planning { background: #5e35b1; }
+.creator-calendar-event-dot.is-event-shoot { background: #c2185b; }
+.creator-calendar-event-dot.is-event-edit { background: #0277bd; }
+.creator-calendar-event-dot.is-event-publish { background: #388e3c; }
+.creator-calendar-event-dot.is-event-brainstorm { background: #7b1fa2; }
+.creator-calendar-event-dot.is-event-deadline { background: #e64a19; }
+.creator-calendar-event-dot.is-event-holiday { background: #455a64; }
+
 .creator-calendar-day.is-outside-month {
     opacity: 0.5;
 }
+
+.creator-calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--oj-core-text-color-secondary, #706e6b);
+    font-size: 0.75rem;
+}
+
+.creator-calendar-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.creator-calendar-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.creator-calendar-view-switch {
+    display: flex;
+    gap: 4px;
+}
+
+.creator-calendar-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 140px;
+    color: var(--oj-core-text-color-secondary, #706e6b);
+    font-size: 0.75rem;
+}
+
+.creator-calendar-filter select {
+    min-height: 34px;
+    border: 1px solid var(--oj-core-divider-color, #d6d6d6);
+    border-radius: 6px;
+    background: var(--oj-core-bg-color, #fff);
+    color: var(--oj-core-text-color, #262626);
+    padding: 4px 8px;
+}
+
+.creator-calendar-grid-hidden {
+    display: none;
+}
+
+.creator-calendar-week-view {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(86px, 1fr));
+    gap: 4px;
+    overflow-x: auto;
+}
+
+.creator-calendar-week-day {
+    min-height: 260px;
+    padding: 6px;
+    border: 1px solid var(--oj-core-divider-color, #e0ddd8);
+    border-radius: 6px;
+}
+
+.creator-calendar-week-day.is-selected {
+    box-shadow: inset 0 0 0 2px var(--oj-core-brand-primary, #1976d2);
+}
+
+.creator-calendar-week-date {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.creator-calendar-week-event {
+    margin-top: 5px;
+    padding: 5px;
+    border-left: 3px solid #1976d2;
+    border-radius: 4px;
+    background: var(--oj-core-bg-color-hover, #f6f8fa);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.creator-calendar-week-event.is-holiday-h1 { border-left-color: #2e7d32; }
+.creator-calendar-week-event.is-holiday-h2 { border-left-color: #1976d2; }
+.creator-calendar-week-event.is-holiday-f { border-left-color: #ed6c02; }
+.creator-calendar-week-event.is-event-development { border-left-color: #1976d2; }
+.creator-calendar-week-event.is-event-code-review { border-left-color: #8e24aa; }
+.creator-calendar-week-event.is-event-deployment { border-left-color: #d32f2f; }
+.creator-calendar-week-event.is-event-meeting { border-left-color: #00796b; }
+.creator-calendar-week-event.is-event-planning { border-left-color: #5e35b1; }
+.creator-calendar-week-event.is-event-deadline { border-left-color: #e64a19; }
+
+.creator-calendar-day-view {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.creator-calendar-day-agenda-item {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid var(--oj-core-divider-color, #e0ddd8);
+    border-left: 4px solid #1976d2;
+    border-radius: 6px;
+}
+
+.creator-calendar-day-agenda-item.is-holiday-h1 { border-left-color: #2e7d32; }
+.creator-calendar-day-agenda-item.is-holiday-h2 { border-left-color: #1976d2; }
+.creator-calendar-day-agenda-item.is-holiday-f { border-left-color: #ed6c02; }
+
+.creator-calendar-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.creator-calendar-legend-dot.is-h1 {
+    background: #2e7d32;
+}
+
+.creator-calendar-legend-dot.is-h2 { background: #1976d2; }
+.creator-calendar-legend-dot.is-f { background: #ed6c02; }
+.creator-calendar-legend-dot.is-holiday { background: #455a64; }
+.creator-calendar-legend-dot.is-event-development { background: #1976d2; }
+.creator-calendar-legend-dot.is-event-code-review { background: #8e24aa; }
+.creator-calendar-legend-dot.is-event-deployment { background: #d32f2f; }
+.creator-calendar-legend-dot.is-event-meeting { background: #00796b; }
+.creator-calendar-legend-dot.is-event-planning { background: #5e35b1; }
+.creator-calendar-legend-dot.is-event-deadline { background: #e64a19; }
 
 .creator-pipeline-stages {
     display: grid;

@@ -96,7 +96,13 @@ export function isScheduleEvent(item: unknown): item is ScheduleEvent {
     typeof candidate.title === "string" &&
     typeof candidate.date === "string" &&
     (candidate.endDate === undefined ||
-      typeof candidate.endDate === "string")
+      typeof candidate.endDate === "string") &&
+    (candidate.recurrence === undefined ||
+      ["none", "daily", "weekly", "monthly"].includes(
+        String(candidate.recurrence)
+      )) &&
+    (candidate.recurrenceUntil === undefined ||
+      typeof candidate.recurrenceUntil === "string")
   );
 }
 

@@ -36,7 +36,8 @@ type Props = Readonly<{
 
 const FORMAT_OPTIONS = [
   { value: "txt", label: "Plain Text (.txt)" },
-  { value: "doc", label: "Word Document (.doc)" }
+  { value: "doc", label: "Word Document (.doc)" },
+  { value: "ics", label: "Calendar (.ics)" }
 ];
 
 function scopeToKey(scope: ExportScope): string {
@@ -59,6 +60,7 @@ function keyToScope(key: string): ExportScope {
   if (
     key === "ideas" ||
     key === "schedule" ||
+    key === "holidays" ||
     key === "projects" ||
     key === "notes" ||
     key === "references" ||
@@ -98,6 +100,10 @@ export function ExportDialog({
       },
       { value: "ideas", label: `All Ideas (${data.ideas.length})` },
       { value: "schedule", label: `Schedule & Reminders (${data.schedule.length})` },
+      {
+        value: "holidays",
+        label: `Holidays only (${data.schedule.filter((event) => event.type === "Holiday").length})`
+      },
       { value: "projects", label: `All Projects (${data.projects.length})` },
       { value: "notes", label: `Notes (${data.notes.length})` }
     ];

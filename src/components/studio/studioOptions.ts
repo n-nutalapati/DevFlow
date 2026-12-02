@@ -59,6 +59,13 @@ export const SCHEDULE_TYPES: StudioOption<ScheduleEventType>[] = [
   { value: "Holiday", label: "Holiday" }
 ];
 
+export const RECURRENCE_OPTIONS: StudioOption[] = [
+  { value: "none", label: "Does not repeat" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" }
+];
+
 export const REMINDER_LEAD_OPTIONS: StudioOption[] = [
   { value: "0", label: "At event time" },
   { value: "15", label: "15 minutes before" },
@@ -92,6 +99,11 @@ export const SCHEDULE_TYPE_DP = new ArrayDataProvider<
   ScheduleEventType,
   StudioOption<ScheduleEventType>
 >(SCHEDULE_TYPES, { keyAttributes: "value" });
+
+export const RECURRENCE_DP = new ArrayDataProvider<string, StudioOption>(
+  RECURRENCE_OPTIONS,
+  { keyAttributes: "value" }
+);
 
 export const REMINDER_LEAD_DP = new ArrayDataProvider<string, StudioOption>(
   REMINDER_LEAD_OPTIONS,

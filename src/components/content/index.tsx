@@ -240,6 +240,7 @@ export function Content() {
           schedule={studio.schedule}
           projects={studio.projects}
           onNavigateSchedule={() => setActiveTab("schedule")}
+          onUpdateSchedule={studio.updateScheduleEvent}
           onExport={openExport}
         />
       )}

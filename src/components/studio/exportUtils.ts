@@ -48,6 +48,69 @@ function slugify(value: string): string {
   );
 }
 
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;");
+}
+
+function toIcsDate(date: string): string {
+  return date.replace(/-/g, "");
+}
+
+function buildScheduleIcs(schedule: ScheduleEvent[]): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//DevFlow//Schedule//EN",
+    "CALSCALE:GREGORIAN"
+  ];
+
+  schedule.forEach((event) => {
+    const endDate = event.endDate ?? event.date;
+    const icsEnd = toIcsDate(
+      addIsoDaysForIcs(endDate, 1)
+    );
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${event.id}@devflow.local`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`,
+      `DTSTART;VALUE=DATE:${toIcsDate(event.date)}`
+    );
+    if (event.endDate && event.endDate !== event.date) {
+      lines.push(`DTEND;VALUE=DATE:${icsEnd}`);
+    }
+    lines.push(`SUMMARY:${escapeIcsText(event.title)}`);
+    if (event.notes) {
+      lines.push(`DESCRIPTION:${escapeIcsText(event.notes)}`);
+    }
+    if (event.recurrence && event.recurrence !== "none") {
+      const frequency =
+        event.recurrence === "monthly"
+          ? "MONTHLY"
+          : event.recurrence === "weekly"
+            ? "WEEKLY"
+            : "DAILY";
+      const until = event.recurrenceUntil
+        ? `;UNTIL=${toIcsDate(event.recurrenceUntil)}`
+        : "";
+      lines.push(`RRULE:FREQ=${frequency}${until}`);
+    }
+    lines.push("END:VEVENT");
+  });
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+function addIsoDaysForIcs(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(year, month - 1, day + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 function scriptToText(script: Script, projectMap: Map<string, string>): string {
   const lines: string[] = [];
   lines.push(`SCRIPT: ${script.title.toUpperCase()}`);
@@ -447,10 +510,14 @@ ${
         }
       )
       .join("")}</table>`;
-  } else if (scope.kind === "schedule") {
-    title = "DevFlow Schedule";
-    textContent = scheduleToText(data.schedule, projectMap);
-    htmlBody = `<h1>Schedule & Reminders</h1><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${data.schedule
+  } else if (scope.kind === "schedule" || scope.kind === "holidays") {
+    const exportSchedule =
+      scope.kind === "holidays"
+        ? data.schedule.filter((event) => event.type === "Holiday")
+        : data.schedule;
+    title = scope.kind === "holidays" ? "DevFlow Holidays" : "DevFlow Schedule";
+    textContent = scheduleToText(exportSchedule, projectMap);
+    htmlBody = `<h1>${scope.kind === "holidays" ? "Holidays" : "Schedule & Reminders"}</h1><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${exportSchedule
       .map(
         (e) =>
           `<tr><td>${escapeHtml(formatScheduleEventDate(e))}</td><td>${escapeHtml(
@@ -599,6 +666,21 @@ ${data.notes
       .join("")}`;
   }
   const baseName = slugify(title);
+  if (format === "ics") {
+    const scheduleForIcs =
+      scope.kind === "holidays"
+        ? data.schedule.filter((event) => event.type === "Holiday")
+        : scope.kind === "schedule" || scope.kind === "all"
+          ? data.schedule
+          : [];
+    const content = buildScheduleIcs(scheduleForIcs);
+    return {
+      filename: `${baseName}.ics`,
+      content,
+      mimeType: "text/calendar;charset=utf-8",
+      previewText: content
+    };
+  }
   if (format === "doc") {
     return {
       filename: `${baseName}.doc`,

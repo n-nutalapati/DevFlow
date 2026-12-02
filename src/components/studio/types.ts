@@ -106,6 +106,8 @@ export type ScheduleEventType =
   | "Publish"
   | "Brainstorm";
 
+export type ScheduleRecurrence = "none" | "daily" | "weekly" | "monthly";
+
 export type ScheduleEvent = {
   id: string;
   title: string;
@@ -118,6 +120,8 @@ export type ScheduleEvent = {
   notes: string;
   completed: boolean;
   linkedProjectId: string | null;
+  recurrence?: ScheduleRecurrence;
+  recurrenceUntil?: string;
 };
 
 export type ProjectStatus = "ongoing" | "future" | "completed";
@@ -195,12 +199,13 @@ export type PublicationRecord = {
   createdAt: string;
 };
 
-export type ExportFormat = "txt" | "doc";
+export type ExportFormat = "txt" | "doc" | "ics";
 
 export type ExportScope =
   | { kind: "all" }
   | { kind: "ideas" }
   | { kind: "schedule" }
+  | { kind: "holidays" }
   | { kind: "projects" }
   | { kind: "notes" }
   | { kind: "references" }

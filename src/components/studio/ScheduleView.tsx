@@ -29,6 +29,8 @@ import { getLocalTodayIso } from "../content/useTodos";
 import { formatIsoTime, formatScheduleEventDate } from "./storage";
 import {
   NO_PROJECT_KEY,
+  RECURRENCE_DP,
+  RECURRENCE_OPTIONS,
   REMINDER_LEAD_DP,
   REMINDER_LEAD_OPTIONS,
   SCHEDULE_TYPE_DP,
@@ -42,7 +44,8 @@ import type {
   ExportScope,
   Project,
   ScheduleEvent,
-  ScheduleEventType
+  ScheduleEventType,
+  ScheduleRecurrence
 } from "./types";
 
 type Props = Readonly<{
@@ -91,6 +94,8 @@ export function ScheduleView({
   const [reminderLead, setReminderLead] = useState("30");
   const [linkedProjectKey, setLinkedProjectKey] = useState(NO_PROJECT_KEY);
   const [notes, setNotes] = useState("");
+  const [recurrence, setRecurrence] = useState<ScheduleRecurrence>("none");
+  const [recurrenceUntil, setRecurrenceUntil] = useState("");
   const [eventTemplateKey, setEventTemplateKey] = useState("blank");
   const holidayFileInput = useRef<HTMLInputElement>(null);
   const [importingHolidays, setImportingHolidays] = useState(false);
@@ -111,6 +116,8 @@ export function ScheduleView({
   const [editLead, setEditLead] = useState("30");
   const [editProjectKey, setEditProjectKey] = useState(NO_PROJECT_KEY);
   const [editNotes, setEditNotes] = useState("");
+  const [editRecurrence, setEditRecurrence] = useState<ScheduleRecurrence>("none");
+  const [editRecurrenceUntil, setEditRecurrenceUntil] = useState("");
 
   const today = getLocalTodayIso();
 
@@ -168,6 +175,8 @@ export function ScheduleView({
       reminderMinutesBefore: Number(reminderLead) || 30,
       notes: notes.trim(),
       completed: false,
+      recurrence,
+      recurrenceUntil: recurrence === "none" ? undefined : recurrenceUntil || undefined,
       linkedProjectId:
         linkedProjectKey === NO_PROJECT_KEY ? null : linkedProjectKey
     });
@@ -180,6 +189,8 @@ export function ScheduleView({
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
     setNotes("");
+    setRecurrence("none");
+    setRecurrenceUntil("");
     setEventTemplateKey("blank");
     setDismissedBanner(false);
     setCreateDialogOpen(false);
@@ -195,6 +206,8 @@ export function ScheduleView({
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
     setNotes("");
+    setRecurrence("none");
+    setRecurrenceUntil("");
     setEventTemplateKey("blank");
     setCreateDialogOpen(true);
   };
@@ -210,6 +223,8 @@ export function ScheduleView({
     setReminderLead("30");
     setLinkedProjectKey(NO_PROJECT_KEY);
     setNotes("");
+    setRecurrence("none");
+    setRecurrenceUntil("");
     setEventTemplateKey("blank");
   };
 
@@ -224,6 +239,8 @@ export function ScheduleView({
     setEditLead(String(ev.reminderMinutesBefore));
     setEditProjectKey(ev.linkedProjectId ?? NO_PROJECT_KEY);
     setEditNotes(ev.notes);
+    setEditRecurrence(ev.recurrence ?? "none");
+    setEditRecurrenceUntil(ev.recurrenceUntil ?? "");
   };
 
   const handleSaveEdit = () => {
@@ -246,7 +263,10 @@ export function ScheduleView({
       reminderMinutesBefore: Number(editLead) || 30,
       linkedProjectId:
         editProjectKey === NO_PROJECT_KEY ? null : editProjectKey,
-      notes: editNotes.trim()
+      notes: editNotes.trim(),
+      recurrence: editRecurrence,
+      recurrenceUntil:
+        editRecurrence === "none" ? undefined : editRecurrenceUntil || undefined
     });
     setEditing(null);
   };
@@ -427,6 +447,13 @@ export function ScheduleView({
             size="sm"
             disabled={schedule.length === 0}
             onojAction={() => onExport({ kind: "schedule" })}
+          />
+          <oj-c-button
+            label="Export Holidays"
+            chroming="outlined"
+            size="sm"
+            disabled={!schedule.some((event) => event.type === "Holiday")}
+            onojAction={() => onExport({ kind: "holidays" })}
           />
         </div>
         <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
@@ -624,6 +651,28 @@ export function ScheduleView({
               }
             />
             <oj-c-select-single
+              labelHint="Repeat"
+              data={RECURRENCE_DP}
+              itemText={(ctx) =>
+                (ctx.data as StudioOption).label
+              }
+              value={recurrence}
+              onvalueChanged={(e) =>
+                setRecurrence(
+                  (e.detail.value as ScheduleRecurrence) ?? "none"
+                )
+              }
+            />
+            {recurrence !== "none" && (
+              <oj-c-input-date-picker
+                labelHint="Repeat until"
+                value={recurrenceUntil}
+                onvalueChanged={(e) =>
+                  setRecurrenceUntil(e.detail.value ?? "")
+                }
+              />
+            )}
+            <oj-c-select-single
               labelHint="Linked project"
               data={projectSelectDP}
               itemText={(ctx) => (ctx.data as StudioOption).label}
@@ -755,6 +804,30 @@ export function ScheduleView({
                 )
               }
             />
+            <oj-c-select-single
+              labelHint="Repeat"
+              labelEdge="top"
+              data={RECURRENCE_DP}
+              itemText={(ctx) =>
+                (ctx.data as StudioOption).label
+              }
+              value={editRecurrence}
+              onvalueChanged={(e) =>
+                setEditRecurrence(
+                  (e.detail.value as ScheduleRecurrence) ?? "none"
+                )
+              }
+            />
+            {editRecurrence !== "none" && (
+              <oj-c-input-date-picker
+                labelHint="Repeat until"
+                labelEdge="top"
+                value={editRecurrenceUntil}
+                onvalueChanged={(e) =>
+                  setEditRecurrenceUntil(e.detail.value ?? "")
+                }
+              />
+            )}
             <oj-c-select-single
               labelHint="Linked project"
               labelEdge="top"
