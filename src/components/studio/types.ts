@@ -100,6 +100,7 @@ export type ScheduleEventType =
   | "Deployment"
   | "Meeting"
   | "Planning"
+  | "Holiday"
   | "Shoot"
   | "Edit"
   | "Publish"
@@ -109,6 +110,7 @@ export type ScheduleEvent = {
   id: string;
   title: string;
   date: string;
+  endDate?: string;
   time: string;
   type: ScheduleEventType;
   reminderEnabled: boolean;

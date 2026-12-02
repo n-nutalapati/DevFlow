@@ -418,6 +418,20 @@
         "path": "libs/chai/chai.js",
         "cdnPath": "chai/chai-4.5.0.min"
       }
+    },
+    "exceljs": {
+      "cdn": "3rdparty",
+      "cwd": "node_modules/exceljs/dist",
+      "debug": {
+        "src": "exceljs.js",
+        "path": "libs/exceljs/exceljs.js",
+        "cdnPath": "exceljs/dist/exceljs"
+      },
+      "release": {
+        "src": "exceljs.min.js",
+        "path": "libs/exceljs/exceljs.min.js",
+        "cdnPath": "exceljs/dist/exceljs.min"
+      }
     }
   }
 }

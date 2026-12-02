@@ -94,7 +94,9 @@ export function isScheduleEvent(item: unknown): item is ScheduleEvent {
   return (
     typeof candidate.id === "string" &&
     typeof candidate.title === "string" &&
-    typeof candidate.date === "string"
+    typeof candidate.date === "string" &&
+    (candidate.endDate === undefined ||
+      typeof candidate.endDate === "string")
   );
 }
 
@@ -194,4 +196,17 @@ export function formatIsoTime(isoTime: string): string {
   const suffix = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
   return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
+export function getScheduleEventEndDate(
+  event: Pick<ScheduleEvent, "date" | "endDate">
+): string {
+  return event.endDate ?? event.date;
+}
+
+export function formatScheduleEventDate(
+  event: Pick<ScheduleEvent, "date" | "endDate">
+): string {
+  const endDate = getScheduleEventEndDate(event);
+  return endDate === event.date ? event.date : `${event.date} – ${endDate}`;
 }

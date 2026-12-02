@@ -4,7 +4,8 @@
   "description": "An Oracle JavaScript Extension Toolkit(JET) web app",
   "dependencies": {
     "@oracle/oraclejet": "~21.1.0",
-    "@oracle/oraclejet-core-pack": "~21.1.0"
+    "@oracle/oraclejet-core-pack": "~21.1.0",
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@oracle/ojet-cli": "~21.1.0",
@@ -19,6 +20,7 @@
   },
   "private": true,
   "overrides": {
-    "@types/minimatch": "5.1.2"
+    "@types/minimatch": "5.1.2",
+    "uuid": "^11.1.1"
   }
 }

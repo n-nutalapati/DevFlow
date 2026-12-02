@@ -6,7 +6,7 @@
  * @ignore
  */
 import { h } from "preact";
-import { useMemo, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "preact/hooks";
 import ArrayDataProvider = require("ojs/ojarraydataprovider");
 import "oj-c/badge";
 import "oj-c/button";
@@ -26,7 +26,7 @@ import "oj-c/switch";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
-import { formatIsoTime } from "./storage";
+import { formatIsoTime, formatScheduleEventDate } from "./storage";
 import {
   NO_PROJECT_KEY,
   REMINDER_LEAD_DP,
@@ -37,6 +37,7 @@ import {
   type StudioOption
 } from "./studioOptions";
 import { EVENT_TEMPLATE_DP, EVENT_TEMPLATE_NOTES } from "./templates";
+import { parseHolidayWorkbook } from "./holidayImport";
 import type {
   ExportScope,
   Project,
@@ -48,6 +49,7 @@ type Props = Readonly<{
   schedule: ScheduleEvent[];
   projects: Project[];
   onAdd: (payload: Omit<ScheduleEvent, "id">) => void;
+  onAddMany: (payloads: Omit<ScheduleEvent, "id">[]) => number;
   onUpdate: (
     id: string,
     patch: Partial<Omit<ScheduleEvent, "id">>
@@ -65,10 +67,16 @@ type BannerMessage = {
   detail: string;
 };
 
+type HolidayImportMessage = {
+  role: "status" | "alert";
+  text: string;
+};
+
 export function ScheduleView({
   schedule,
   projects,
   onAdd,
+  onAddMany,
   onUpdate,
   onRemove,
   onExport
@@ -76,6 +84,7 @@ export function ScheduleView({
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState<string>(getLocalTodayIso());
+  const [endDate, setEndDate] = useState<string>(getLocalTodayIso());
   const [time, setTime] = useState<string>("T10:00");
   const [type, setType] = useState<ScheduleEventType>("Development");
   const [reminderEnabled, setReminderEnabled] = useState(true);
@@ -83,6 +92,10 @@ export function ScheduleView({
   const [linkedProjectKey, setLinkedProjectKey] = useState(NO_PROJECT_KEY);
   const [notes, setNotes] = useState("");
   const [eventTemplateKey, setEventTemplateKey] = useState("blank");
+  const holidayFileInput = useRef<HTMLInputElement>(null);
+  const [importingHolidays, setImportingHolidays] = useState(false);
+  const [holidayImportMessage, setHolidayImportMessage] =
+    useState<HolidayImportMessage | null>(null);
 
   const [filter, setFilter] = useState<ScheduleFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,6 +104,7 @@ export function ScheduleView({
   const [editing, setEditing] = useState<ScheduleEvent | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDate, setEditDate] = useState<string>(getLocalTodayIso());
+  const [editEndDate, setEditEndDate] = useState<string>(getLocalTodayIso());
   const [editTime, setEditTime] = useState("T10:00");
   const [editType, setEditType] = useState<ScheduleEventType>("Development");
   const [editReminder, setEditReminder] = useState(true);
@@ -143,10 +157,11 @@ export function ScheduleView({
   );
 
   const handleAdd = () => {
-    if (!title.trim() || !date) return;
+    if (!title.trim() || !date || !endDate || endDate < date) return;
     onAdd({
       title: title.trim(),
       date,
+      endDate,
       time: time || "T09:00",
       type,
       reminderEnabled,
@@ -158,6 +173,7 @@ export function ScheduleView({
     });
     setTitle("");
     setDate(getLocalTodayIso());
+    setEndDate(getLocalTodayIso());
     setTime("T10:00");
     setType("Development");
     setReminderEnabled(true);
@@ -172,6 +188,7 @@ export function ScheduleView({
   const openCreate = () => {
     setTitle("");
     setDate(getLocalTodayIso());
+    setEndDate(getLocalTodayIso());
     setTime("T10:00");
     setType("Development");
     setReminderEnabled(true);
@@ -186,6 +203,7 @@ export function ScheduleView({
     setCreateDialogOpen(false);
     setTitle("");
     setDate(getLocalTodayIso());
+    setEndDate(getLocalTodayIso());
     setTime("T10:00");
     setType("Development");
     setReminderEnabled(true);
@@ -199,6 +217,7 @@ export function ScheduleView({
     setEditing(ev);
     setEditTitle(ev.title);
     setEditDate(ev.date);
+    setEditEndDate(ev.endDate ?? ev.date);
     setEditTime(ev.time || "T10:00");
     setEditType(ev.type);
     setEditReminder(ev.reminderEnabled);
@@ -208,10 +227,19 @@ export function ScheduleView({
   };
 
   const handleSaveEdit = () => {
-    if (!editing || !editTitle.trim() || !editDate) return;
+    if (
+      !editing ||
+      !editTitle.trim() ||
+      !editDate ||
+      !editEndDate ||
+      editEndDate < editDate
+    ) {
+      return;
+    }
     onUpdate(editing.id, {
       title: editTitle.trim(),
       date: editDate,
+      endDate: editEndDate,
       time: editTime || "T09:00",
       type: editType,
       reminderEnabled: editReminder,
@@ -221,6 +249,77 @@ export function ScheduleView({
       notes: editNotes.trim()
     });
     setEditing(null);
+  };
+
+  const handleHolidayUpload = async (file: File) => {
+    setImportingHolidays(true);
+    setHolidayImportMessage(null);
+    try {
+      if (!file.name.toLowerCase().endsWith(".xlsx")) {
+        throw new Error("Please choose an .xlsx file.");
+      }
+
+      const result = await parseHolidayWorkbook(await file.arrayBuffer());
+      const signature = (
+        event: Pick<ScheduleEvent, "date" | "title" | "notes">
+      ) => {
+        const holidayType =
+          /^Holiday type: ([A-Z0-9]+)/.exec(event.notes)?.[1] ?? "";
+        return `${event.date}|${event.title.trim().toLocaleLowerCase()}|${holidayType}`;
+      };
+      const knownHolidays = new Set(
+        schedule
+          .filter((event) => event.type === "Holiday")
+          .map(signature)
+      );
+      const newEvents = result.events.filter((event) => {
+        const key = signature(event);
+        if (knownHolidays.has(key)) return false;
+        knownHolidays.add(key);
+        return true;
+      });
+      const addedCount = onAddMany(newEvents);
+      const duplicateCount = result.events.length - newEvents.length;
+      const summaryParts: string[] = [];
+
+      if (addedCount > 0) {
+        summaryParts.push(
+          `Imported ${addedCount} holiday ${addedCount === 1 ? "event" : "events"}.`
+        );
+      }
+      if (duplicateCount > 0) {
+        summaryParts.push(
+          `Skipped ${duplicateCount} duplicate ${duplicateCount === 1 ? "row" : "rows"}.`
+        );
+      }
+      if (result.issues.length > 0) {
+        const issueDetails = result.issues.slice(0, 5).join(" ");
+        const remainingIssues =
+          result.issues.length > 5
+            ? ` ${result.issues.length - 5} more invalid row(s) were skipped.`
+            : "";
+        summaryParts.push(
+          `Skipped ${result.issues.length} invalid row(s): ${issueDetails}${remainingIssues}`
+        );
+      }
+      if (summaryParts.length === 0) {
+        summaryParts.push("No holiday rows found in the first worksheet.");
+      }
+      setHolidayImportMessage({
+        role: result.issues.length > 0 ? "alert" : "status",
+        text: summaryParts.join(" ")
+      });
+    } catch (error) {
+      setHolidayImportMessage({
+        role: "alert",
+        text:
+          error instanceof Error
+            ? `Could not import holidays: ${error.message}`
+            : "Could not import holidays from this workbook."
+      });
+    } finally {
+      setImportingHolidays(false);
+    }
   };
 
   const filteredEvents = useMemo(() => {
@@ -303,6 +402,25 @@ export function ScheduleView({
             size="sm"
             onojAction={openCreate}
           />
+          <input
+            ref={holidayFileInput}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Choose holiday workbook"
+            hidden={true}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void handleHolidayUpload(file);
+            }}
+          />
+          <oj-c-button
+            label={importingHolidays ? "Importing..." : "Import Holidays"}
+            chroming="outlined"
+            size="sm"
+            disabled={importingHolidays}
+            onojAction={() => holidayFileInput.current?.click()}
+          />
           <oj-c-button
             label="Export Schedule"
             chroming="outlined"
@@ -311,6 +429,14 @@ export function ScheduleView({
             onojAction={() => onExport({ kind: "schedule" })}
           />
         </div>
+        <p class="oj-typography-body-xs oj-text-color-secondary taskflow-summary-subtitle">
+          Import an .xlsx file with Date, Weekday, Holiday list, and Holiday type columns.
+        </p>
+        {holidayImportMessage && (
+          <p role={holidayImportMessage.role} class="oj-typography-body-sm">
+            {holidayImportMessage.text}
+          </p>
+        )}
       </section>
 
       <section class="oj-panel taskflow-card creator-toolbar">
@@ -384,7 +510,7 @@ export function ScheduleView({
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
                     {[
-                      `${ev.date}${ev.time ? ` • ${formatIsoTime(ev.time)}` : ""}`,
+                      `${formatScheduleEventDate(ev)}${ev.time ? ` • ${formatIsoTime(ev.time)}` : ""}`,
                       projName ? `Project: ${projName}` : "",
                       ev.notes
                     ]
@@ -458,12 +584,26 @@ export function ScheduleView({
               />
             </div>
             <oj-c-input-date-picker
-              labelHint="Date"
+              labelHint="From"
               value={date}
+              onvalueChanged={(e) => {
+                const nextDate = e.detail.value ?? getLocalTodayIso();
+                setDate(nextDate);
+                if (endDate < nextDate) setEndDate(nextDate);
+              }}
+            />
+            <oj-c-input-date-picker
+              labelHint="To"
+              value={endDate}
               onvalueChanged={(e) =>
-                setDate(e.detail.value ?? getLocalTodayIso())
+                setEndDate(e.detail.value ?? getLocalTodayIso())
               }
             />
+            {endDate < date && (
+              <p class="oj-text-color-danger creator-span-full" role="alert">
+                The To date must be on or after the From date.
+              </p>
+            )}
             <oj-c-input-time-mask
               labelHint="Time"
               granularity="minute"
@@ -546,7 +686,7 @@ export function ScheduleView({
           <oj-c-button
             label="Add Event"
             chroming="callToAction"
-            disabled={!title.trim() || !date}
+            disabled={!title.trim() || !date || !endDate || endDate < date}
             onojAction={handleAdd}
           />
         </div>
@@ -572,13 +712,28 @@ export function ScheduleView({
               onvalueChanged={(e) => setEditTitle(e.detail.value ?? "")}
             />
             <oj-c-input-date-picker
-              labelHint="Date"
+              labelHint="From"
               labelEdge="top"
               value={editDate}
+              onvalueChanged={(e) => {
+                const nextDate = e.detail.value ?? getLocalTodayIso();
+                setEditDate(nextDate);
+                if (editEndDate < nextDate) setEditEndDate(nextDate);
+              }}
+            />
+            <oj-c-input-date-picker
+              labelHint="To"
+              labelEdge="top"
+              value={editEndDate}
               onvalueChanged={(e) =>
-                setEditDate(e.detail.value ?? getLocalTodayIso())
+                setEditEndDate(e.detail.value ?? getLocalTodayIso())
               }
             />
+            {editEndDate < editDate && (
+              <p class="oj-text-color-danger" role="alert">
+                The To date must be on or after the From date.
+              </p>
+            )}
             <oj-c-input-time-mask
               labelHint="Time"
               labelEdge="top"
@@ -649,7 +804,12 @@ export function ScheduleView({
           <oj-c-button
             label="Save Event"
             chroming="callToAction"
-            disabled={!editTitle.trim() || !editDate}
+            disabled={
+              !editTitle.trim() ||
+              !editDate ||
+              !editEndDate ||
+              editEndDate < editDate
+            }
             onojAction={handleSaveEdit}
           />
         </div>

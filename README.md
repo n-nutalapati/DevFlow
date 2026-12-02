@@ -48,3 +48,13 @@ The browser's File System Access API requires a supported browser and a secure
 context (for local development, use the URL provided by `npx ojet serve`).
 Browsers without this API continue to use localStorage instead; data in that
 mode is not saved to the JSON file.
+
+## Importing holidays
+
+In **Schedule**, choose **Import Holidays** and select an `.xlsx` workbook. The
+importer reads the first worksheet, using its first row as headers. Required
+columns are `Date`, `Weekday`, `Holiday list`, and `Holiday type`. Holiday
+types `H1`, `H2`, and `F` are saved as Holiday events, with the type and weekday
+preserved in the event notes. Since this workspace is for one site, H2 holidays
+are imported without a site name. Duplicate date/name/type rows are skipped;
+invalid rows are reported after import.

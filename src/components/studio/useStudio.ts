@@ -33,6 +33,7 @@ import type {
 } from "./types";
 
 function normalizeScheduleEvent(event: ScheduleEvent): ScheduleEvent {
+  const endDate = event.endDate ?? event.date;
   const type =
     event.type === "Shoot"
       ? "Development"
@@ -43,7 +44,9 @@ function normalizeScheduleEvent(event: ScheduleEvent): ScheduleEvent {
           : event.type === "Brainstorm"
             ? "Planning"
             : event.type;
-  return type === event.type ? event : { ...event, type };
+  return type === event.type && endDate === event.endDate
+    ? event
+    : { ...event, endDate, type };
 }
 
 export function useStudio(
@@ -231,14 +234,42 @@ export function useStudio(
   // Schedule CRUD
   const addScheduleEvent = (payload: Omit<ScheduleEvent, "id">) => {
     const title = payload.title.trim();
-    if (!title || !payload.date) return;
+    const endDate = payload.endDate ?? payload.date;
+    if (!title || !payload.date || endDate < payload.date) return;
     const item: ScheduleEvent = {
       ...payload,
       title,
+      endDate,
       id: createStudioId("sched")
     };
     setSchedule((prev) => [item, ...prev]);
     onNotify("confirmation", "Event scheduled", `${title} on ${payload.date}`);
+  };
+
+  const addScheduleEvents = (
+    payloads: Omit<ScheduleEvent, "id">[]
+  ): number => {
+    const items = payloads.flatMap((payload) => {
+      const title = payload.title.trim();
+      const endDate = payload.endDate ?? payload.date;
+      if (!title || !payload.date || endDate < payload.date) return [];
+      return [
+        {
+          ...payload,
+          title,
+          endDate,
+          id: createStudioId("sched")
+        }
+      ];
+    });
+    if (items.length === 0) return 0;
+    setSchedule((prev) => [...items, ...prev]);
+    onNotify(
+      "confirmation",
+      "Holidays imported",
+      `${items.length} holiday ${items.length === 1 ? "event" : "events"} added`
+    );
+    return items.length;
   };
 
   const updateScheduleEvent = (
@@ -524,6 +555,7 @@ export function useStudio(
     removeScript,
     convertIdeaToScript,
     addScheduleEvent,
+    addScheduleEvents,
     updateScheduleEvent,
     removeScheduleEvent,
     addProject,

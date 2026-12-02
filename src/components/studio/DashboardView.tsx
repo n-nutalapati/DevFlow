@@ -17,7 +17,11 @@ import "oj-c/list-item-layout";
 import "oj-c/meter-bar";
 import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
-import { formatIsoTime, getInitials } from "./storage";
+import {
+  formatIsoTime,
+  formatScheduleEventDate,
+  getInitials
+} from "./storage";
 import type {
   Project,
   CreatorNote,
@@ -49,7 +53,9 @@ export function DashboardView({
 
   const metrics = useMemo(() => {
     const upcomingEvents = schedule.filter((e) => !e.completed);
-    const todayEvents = upcomingEvents.filter((e) => e.date === today).length;
+    const todayEvents = upcomingEvents.filter(
+      (e) => e.date <= today && (e.endDate ?? e.date) >= today
+    ).length;
     const remindersOn = upcomingEvents.filter((e) => e.reminderEnabled).length;
     const ongoingProjects = projects.filter(
       (p) => p.status === "ongoing"
@@ -267,7 +273,7 @@ export function DashboardView({
                     slot="secondary"
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
-                    {`${ctx.data.date}${
+                    {`${formatScheduleEventDate(ctx.data)}${
                       ctx.data.time ? ` • ${formatIsoTime(ctx.data.time)}` : ""
                     }`}
                   </span>

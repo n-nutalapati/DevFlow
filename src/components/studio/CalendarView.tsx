@@ -14,7 +14,11 @@ import "oj-c/list-item-layout";
 import "oj-c/list-view";
 import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
-import { formatIsoTime } from "./storage";
+import {
+  formatIsoTime,
+  formatScheduleEventDate,
+  getScheduleEventEndDate
+} from "./storage";
 import type {
   ExportScope,
   Project,
@@ -32,6 +36,7 @@ type CalendarEntry = {
   id: string;
   title: string;
   date: string;
+  endDate: string;
   time: string;
   kind: string;
   details: string;
@@ -79,6 +84,7 @@ export function CalendarView({
         id: `event:${event.id}`,
         title: event.title,
         date: event.date,
+        endDate: getScheduleEventEndDate(event),
         time: event.time,
         kind: event.type,
         details: event.notes,
@@ -93,6 +99,7 @@ export function CalendarView({
           id: `deadline:${project.id}`,
           title: `${project.name} deadline`,
           date: project.targetDate,
+          endDate: project.targetDate,
           time: "",
           kind: "Deadline",
           details: `Owner: ${project.assignee}`,
@@ -103,29 +110,39 @@ export function CalendarView({
   );
   const eventCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    calendarEntries.forEach((entry) => {
-      counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1);
+    dates.forEach((date) => {
+      const isoDate = toLocalIso(date);
+      const count = calendarEntries.filter(
+        (entry) => entry.date <= isoDate && entry.endDate >= isoDate
+      ).length;
+      if (count > 0) counts.set(isoDate, count);
     });
     return counts;
-  }, [calendarEntries]);
-  const selectedEvents = useMemo(
+  }, [calendarEntries, dates]);
+  const monthEvents = useMemo(
     () =>
       calendarEntries
-        .filter((entry) => entry.date === selectedDate)
-        .sort((a, b) => a.time.localeCompare(b.time)),
-    [calendarEntries, selectedDate]
+        .filter(
+          (entry) =>
+            entry.date <= toLocalIso(
+              new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0)
+            ) &&
+            entry.endDate >= toLocalIso(visibleMonth)
+        )
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)),
+    [calendarEntries, visibleMonth]
   );
   const eventsDP = useMemo(
     () =>
-      new ArrayDataProvider<string, CalendarEntry>(selectedEvents, {
+      new ArrayDataProvider<string, CalendarEntry>(monthEvents, {
         keyAttributes: "id"
       }),
-    [selectedEvents]
+    [monthEvents]
   );
-  const selectedDateLabel = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-    undefined,
-    { weekday: "long", month: "long", day: "numeric", year: "numeric" }
-  );
+  const visibleMonthLabel = visibleMonth.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric"
+  });
 
   const moveMonth = (delta: number) => {
     const next = new Date(
@@ -248,15 +265,15 @@ export function CalendarView({
         <section class="oj-panel taskflow-card taskflow-list-panel">
           <div class="oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center creator-section-header">
             <h3 class="oj-typography-heading-xs taskflow-section-title">
-              {selectedDateLabel}
+              {visibleMonthLabel}
             </h3>
             <span class="oj-typography-body-xs oj-text-color-secondary">
-              {selectedEvents.length}{" "}
-              {selectedEvents.length === 1 ? "event" : "events"}
+              {monthEvents.length}{" "}
+              {monthEvents.length === 1 ? "event" : "events"}
             </span>
           </div>
           <oj-c-list-view
-            aria-label={`Schedule for ${selectedDateLabel}`}
+            aria-label={`Schedule for ${visibleMonthLabel}`}
             data={eventsDP}
             selectionMode="none"
             gridlines={{ item: "visible", top: "hidden", bottom: "hidden" }}
@@ -275,6 +292,7 @@ export function CalendarView({
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
                     {[
+                      formatScheduleEventDate(ctx.data),
                       ctx.data.time ? formatIsoTime(ctx.data.time) : "",
                       ctx.data.details
                     ]
@@ -297,7 +315,7 @@ export function CalendarView({
               render={() => (
                 <div class="taskflow-empty">
                   <p class="oj-typography-body-sm oj-text-color-secondary">
-                    No events on this date.
+                    No events this month.
                   </p>
                 </div>
               )}

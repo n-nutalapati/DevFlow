@@ -210,6 +210,7 @@ export function Content() {
           schedule={studio.schedule}
           projects={studio.projects}
           onAdd={studio.addScheduleEvent}
+          onAddMany={studio.addScheduleEvents}
           onUpdate={studio.updateScheduleEvent}
           onRemove={(id) => {
             unlinkEntity("schedule", id);

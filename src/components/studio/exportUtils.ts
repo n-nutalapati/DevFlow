@@ -6,7 +6,7 @@
  * @ignore
  */
 import type { Todo } from "../content/types";
-import { formatIsoTime } from "./storage";
+import { formatIsoTime, formatScheduleEventDate } from "./storage";
 import { IDEA_CATEGORIES, IDEA_STATUSES } from "./studioOptions";
 import type {
   ExportFormat,
@@ -133,7 +133,7 @@ function scheduleToText(
       ? `Reminder: ${ev.reminderMinutesBefore}m before`
       : "No reminder";
     lines.push("");
-    lines.push(`- [${status}] ${ev.date}${timeStr} — ${ev.title} (${ev.type})`);
+    lines.push(`- [${status}] ${formatScheduleEventDate(ev)}${timeStr} — ${ev.title} (${ev.type})`);
     lines.push(`  ${reminder}`);
     if (ev.linkedProjectId && projectMap.has(ev.linkedProjectId)) {
       lines.push(`  Project: ${projectMap.get(ev.linkedProjectId)}`);
@@ -413,7 +413,7 @@ ${
         htmlBody += `<h2>Linked Schedule</h2><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${projSched
           .map(
             (event) =>
-              `<tr><td>${escapeHtml(event.date)}</td><td>${escapeHtml(
+              `<tr><td>${escapeHtml(formatScheduleEventDate(event))}</td><td>${escapeHtml(
                 formatIsoTime(event.time)
               )}</td><td>${escapeHtml(event.title)}</td><td>${escapeHtml(
                 event.type
@@ -453,7 +453,7 @@ ${
     htmlBody = `<h1>Schedule & Reminders</h1><table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th><th>Reminder</th></tr>${data.schedule
       .map(
         (e) =>
-          `<tr><td>${escapeHtml(e.date)}</td><td>${escapeHtml(
+          `<tr><td>${escapeHtml(formatScheduleEventDate(e))}</td><td>${escapeHtml(
             formatIsoTime(e.time)
           )}</td><td>${escapeHtml(e.title)}</td><td>${escapeHtml(
             e.type
@@ -570,7 +570,7 @@ ${
 <table><tr><th>Date</th><th>Time</th><th>Event</th><th>Type</th></tr>${data.schedule
       .map(
         (e) =>
-          `<tr><td>${escapeHtml(e.date)}</td><td>${escapeHtml(
+          `<tr><td>${escapeHtml(formatScheduleEventDate(e))}</td><td>${escapeHtml(
             formatIsoTime(e.time)
           )}</td><td>${escapeHtml(e.title)}</td><td>${escapeHtml(
             e.type

@@ -55,7 +55,8 @@ export const SCHEDULE_TYPES: StudioOption<ScheduleEventType>[] = [
   { value: "Code Review", label: "Code Review" },
   { value: "Deployment", label: "Deployment" },
   { value: "Meeting", label: "Meeting" },
-  { value: "Planning", label: "Planning" }
+  { value: "Planning", label: "Planning" },
+  { value: "Holiday", label: "Holiday" }
 ];
 
 export const REMINDER_LEAD_OPTIONS: StudioOption[] = [
