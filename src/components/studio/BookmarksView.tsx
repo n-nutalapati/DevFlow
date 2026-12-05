@@ -264,7 +264,7 @@ export function BookmarksView({
         dialogTitle={editingGroup ? "Rename Group" : "Create Bookmark Group"}
         cancelBehavior="icon"
         modality="modal"
-        width="440px"
+        width="600px"
         maxWidth="92vw"
         onojClose={() => setEditingGroup(null)}
       >
@@ -307,7 +307,7 @@ export function BookmarksView({
         dialogTitle={editingLink?.link ? "Edit Bookmark" : "Add Bookmark"}
         cancelBehavior="icon"
         modality="modal"
-        width="480px"
+        width="620px"
         maxWidth="92vw"
         onojClose={() => setEditingLink(null)}
       >

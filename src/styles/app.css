@@ -252,6 +252,75 @@ html[dir="rtl"] .demo-oracle-icon {
     gap: 8px;
 }
 
+.taskflow-description-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.taskflow-task-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.taskflow-task-form > oj-c-input-text,
+.taskflow-task-form > oj-c-select-single,
+.taskflow-task-form > oj-c-input-date-picker {
+    width: 100%;
+}
+
+.taskflow-description-label {
+    font-weight: 500;
+}
+
+.taskflow-description-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.taskflow-description-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 12rem;
+    padding: 10px 12px;
+    border: 1px solid var(--oj-core-border-color, #8f8f8f);
+    border-radius: 4px;
+    background: var(--oj-core-bg-color, #fff);
+    color: var(--oj-core-text-color-primary, #222);
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.taskflow-description-input:focus {
+    outline: 2px solid var(--oj-core-focus-border-color, #0067b9);
+    outline-offset: 1px;
+}
+
+.taskflow-description-hint {
+    color: var(--oj-core-text-color-secondary, #706e6b);
+    font-size: 0.875rem;
+}
+
+.taskflow-description-bullet {
+    font-weight: 700;
+}
+
+.taskflow-formatted-text {
+    white-space: pre-wrap;
+}
+
+.taskflow-formatted-text mark {
+    background: #fff1a8;
+    color: inherit;
+}
+
 /* Footer */
 .taskflow-footer-inner {
     max-width: 820px;

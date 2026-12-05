@@ -21,6 +21,10 @@ import "oj-c/select-single";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import { createLinkedEntityOptions, linkedEntityFromKey, linkedEntityKey } from "./linkedOptions";
 import type { LinkedEntityOption } from "./linkedOptions";
 import type {
@@ -239,9 +243,10 @@ export function PerformanceView({
                   {`${ctx.data.platform} | Published ${ctx.data.publishedAt} | ${ctx.data.views.toLocaleString()} views | ${ctx.data.likes.toLocaleString()} likes | ${ctx.data.comments.toLocaleString()} comments | ${ctx.data.shares.toLocaleString()} shares`}
                 </span>
                 <span slot="tertiary" class="oj-typography-body-xs oj-text-color-secondary">
-                  {[ctx.data.linkedEntity?.label ?? "", ctx.data.notes]
-                    .filter(Boolean)
-                    .join(" | ")}
+                  {ctx.data.linkedEntity?.label}
+                  {ctx.data.linkedEntity && ctx.data.notes && " | "}
+                  {ctx.data.notes &&
+                    renderFormattedDescription(ctx.data.notes)}
                 </span>
                 <oj-c-badge
                   slot="trailing"
@@ -284,12 +289,12 @@ export function PerformanceView({
         dialogTitle={editing ? "Edit Performance Record" : "Add Published Item"}
         cancelBehavior="icon"
         modality="modal"
-        width="560px"
+        width="640px"
         maxWidth="94vw"
         onojClose={resetForm}
       >
         <div slot="body">
-          <oj-c-form-layout maxColumns={2} direction="row">
+          <oj-c-form-layout maxColumns={1} direction="column">
             <oj-c-input-text
               labelHint="Content title"
               required={true}
@@ -350,12 +355,12 @@ export function PerformanceView({
               value={shares}
               onvalueChanged={(event) => setShares(Math.max(0, event.detail.value ?? 0))}
             />
-            <oj-c-text-area
-              labelHint="What worked / what to improve"
-              rows={2}
+            <DescriptionEditor
+              id="publication-notes"
+              label="What worked / what to improve"
+              rows={6}
               value={notesText}
-              onrawValueChanged={(event) => setNotesText(event.detail.value ?? "")}
-              onvalueChanged={(event) => setNotesText(event.detail.value ?? "")}
+              onChange={setNotesText}
             />
           </oj-c-form-layout>
         </div>

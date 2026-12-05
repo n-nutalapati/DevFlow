@@ -170,7 +170,7 @@ export function ExportDialog({
       dialogTitle="Export Developer Workspace"
       cancelBehavior="icon"
       modality="modal"
-      width="620px"
+      width="720px"
       maxWidth="94vw"
       onojClose={onClose}
     >

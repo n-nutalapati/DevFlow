@@ -20,6 +20,7 @@ import "oj-c/list-view";
 import "oj-c/select-single";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
+import { DescriptionEditor } from "../content/DescriptionEditor";
 import { createStudioId } from "./storage";
 import {
   NO_PROJECT_KEY,
@@ -401,21 +402,15 @@ export function ScriptsView({
                   }}
                 />
                 <div class="creator-span-full">
-                  <oj-c-text-area
-                    labelHint="Logline / Scenario summary"
-                    labelEdge="top"
-                    userAssistanceDensity="compact"
-                    rows={2}
+                  <DescriptionEditor
+                    id={`script-summary-${activeScript.id}`}
+                    label="Logline / Scenario summary"
+                    rows={5}
                     placeholder="Overall premise and goal for this script..."
                     value={activeScript.summary}
-                    onrawValueChanged={(e) =>
+                    onChange={(summary) =>
                       onUpdateScript(activeScript.id, {
-                        summary: e.detail.value ?? ""
-                      })
-                    }
-                    onvalueChanged={(e) =>
-                      onUpdateScript(activeScript.id, {
-                        summary: e.detail.value ?? ""
+                        summary
                       })
                     }
                   />
@@ -682,7 +677,7 @@ export function ScriptsView({
         dialogTitle="Create New Script"
         cancelBehavior="icon"
         modality="modal"
-        width="500px"
+        width="620px"
         maxWidth="94vw"
         onojClose={() => setNewDialogOpen(false)}
       >
@@ -749,13 +744,12 @@ export function ScriptsView({
                 setNewProjectKey((e.detail.value as string) ?? NO_PROJECT_KEY)
               }
             />
-            <oj-c-text-area
-              labelHint="Summary / Logline"
-              labelEdge="top"
-              rows={3}
+            <DescriptionEditor
+              id="new-script-summary"
+              label="Summary / Logline"
+              rows={5}
               value={newSummary}
-              onrawValueChanged={(e) => setNewSummary(e.detail.value ?? "")}
-              onvalueChanged={(e) => setNewSummary(e.detail.value ?? "")}
+              onChange={setNewSummary}
             />
           </oj-c-form-layout>
         </div>

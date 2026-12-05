@@ -23,6 +23,10 @@ import "oj-c/list-view";
 import "oj-c/message-banner";
 import "oj-c/select-single";
 import "oj-c/switch";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
 import { getLocalTodayIso } from "../content/useTodos";
@@ -536,13 +540,14 @@ export function ScheduleView({
                     slot="secondary"
                     class="oj-typography-body-xs oj-text-color-secondary"
                   >
-                    {[
-                      `${formatScheduleEventDate(ev)}${ev.time ? ` • ${formatIsoTime(ev.time)}` : ""}`,
-                      projName ? `Project: ${projName}` : "",
-                      ev.notes
-                    ]
-                      .filter(Boolean)
-                      .join(" — ")}
+                    {`${formatScheduleEventDate(ev)}${ev.time ? ` • ${formatIsoTime(ev.time)}` : ""}`}
+                    {projName && ` — Project: ${projName}`}
+                    {ev.notes && (
+                      <>
+                        {" — "}
+                        {renderFormattedDescription(ev.notes)}
+                      </>
+                    )}
                   </span>
                   <div slot="trailing" class="oj-flex creator-item-badges">
                     <oj-c-badge label={ev.type} variant="infoSubtle" size="sm" />
@@ -593,7 +598,7 @@ export function ScheduleView({
         dialogTitle="Add Schedule Event"
         cancelBehavior="icon"
         modality="modal"
-        width="560px"
+        width="640px"
         maxWidth="94vw"
         onojClose={closeCreate}
       >
@@ -715,13 +720,13 @@ export function ScheduleView({
                   if (key === "deployment") setType("Deployment");
                 }}
               />
-              <oj-c-text-area
-                labelHint="Notes / Checklist"
-                rows={3}
+              <DescriptionEditor
+                id="create-event-notes"
+                label="Notes / Checklist"
+                rows={6}
                 placeholder="Add technical context, links, or a checklist..."
                 value={notes}
-                onrawValueChanged={(e) => setNotes(e.detail.value ?? "")}
-                onvalueChanged={(e) => setNotes(e.detail.value ?? "")}
+                onChange={setNotes}
               />
             </div>
           </div>
@@ -746,7 +751,7 @@ export function ScheduleView({
         dialogTitle="Edit Scheduled Event"
         cancelBehavior="icon"
         modality="modal"
-        width="500px"
+        width="620px"
         maxWidth="94vw"
         onojClose={() => setEditing(null)}
       >
@@ -855,13 +860,12 @@ export function ScheduleView({
                 setEditLead((e.detail.value as string) ?? "30")
               }
             />
-            <oj-c-text-area
-              labelHint="Notes"
-              labelEdge="top"
-              rows={3}
+            <DescriptionEditor
+              id="edit-event-notes"
+              label="Notes"
+              rows={6}
               value={editNotes}
-              onrawValueChanged={(e) => setEditNotes(e.detail.value ?? "")}
-              onvalueChanged={(e) => setEditNotes(e.detail.value ?? "")}
+              onChange={setEditNotes}
             />
           </oj-c-form-layout>
         </div>

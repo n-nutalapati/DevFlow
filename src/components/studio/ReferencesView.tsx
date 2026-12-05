@@ -19,6 +19,10 @@ import "oj-c/list-view";
 import "oj-c/select-single";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import { createLinkedEntityOptions, linkedEntityFromKey, linkedEntityKey } from "./linkedOptions";
 import type { LinkedEntityOption } from "./linkedOptions";
 import type {
@@ -216,9 +220,10 @@ export function ReferencesView({
                   {ctx.data.url}
                 </span>
                 <span slot="tertiary" class="oj-typography-body-xs oj-text-color-secondary">
-                  {[ctx.data.linkedEntity?.label ?? "", ctx.data.notes]
-                    .filter(Boolean)
-                    .join(" | ")}
+                  {ctx.data.linkedEntity?.label}
+                  {ctx.data.linkedEntity && ctx.data.notes && " | "}
+                  {ctx.data.notes &&
+                    renderFormattedDescription(ctx.data.notes)}
                 </span>
                 <oj-c-badge
                   slot="trailing"
@@ -271,7 +276,7 @@ export function ReferencesView({
         dialogTitle={editing ? "Edit Reference" : "Add Reference"}
         cancelBehavior="icon"
         modality="modal"
-        width="520px"
+        width="640px"
         maxWidth="94vw"
         onojClose={resetForm}
       >
@@ -311,12 +316,12 @@ export function ReferencesView({
                 setLinkedKey((event.detail.value as string) ?? "none")
               }
             />
-            <oj-c-text-area
-              labelHint="Notes"
-              rows={3}
+            <DescriptionEditor
+              id="reference-notes"
+              label="Notes"
+              rows={6}
               value={details}
-              onrawValueChanged={(event) => setDetails(event.detail.value ?? "")}
-              onvalueChanged={(event) => setDetails(event.detail.value ?? "")}
+              onChange={setDetails}
             />
           </oj-c-form-layout>
         </div>

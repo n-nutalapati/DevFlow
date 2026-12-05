@@ -12,6 +12,7 @@ import "oj-c/badge";
 import "oj-c/button";
 import { PRIORITY_LABELS, type Priority, type Todo } from "./types";
 import { formatDueDate, isOverdue } from "./useTodos";
+import { renderFormattedDescription } from "./DescriptionEditor";
 
 type Props = Readonly<{
   todo: Todo;
@@ -66,7 +67,7 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: Props) {
           slot="secondary"
           class="oj-typography-body-sm oj-text-color-secondary taskflow-item-description"
         >
-          {todo.description}
+          {renderFormattedDescription(todo.description)}
         </span>
       )}
 

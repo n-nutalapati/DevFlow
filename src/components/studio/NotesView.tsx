@@ -11,7 +11,6 @@ import ArrayDataProvider = require("ojs/ojarraydataprovider");
 import "oj-c/badge";
 import "oj-c/button";
 import "oj-c/dialog";
-import "oj-c/form-layout";
 import "oj-c/input-search";
 import "oj-c/input-text";
 import "oj-c/list-item-layout";
@@ -19,6 +18,10 @@ import "oj-c/list-view";
 import "oj-c/select-single";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import { createLinkedEntityOptions, linkedEntityFromKey, linkedEntityKey } from "./linkedOptions";
 import type { LinkedEntityOption } from "./linkedOptions";
 import type {
@@ -191,7 +194,9 @@ export function NotesView({
                   {ctx.data.title}
                 </span>
                 <span slot="secondary" class="oj-typography-body-sm oj-text-color-secondary creator-note-preview">
-                  {ctx.data.content || "No note content"}
+                  {ctx.data.content
+                    ? renderFormattedDescription(ctx.data.content)
+                    : "No note content"}
                 </span>
                 <span slot="tertiary" class="oj-typography-body-xs oj-text-color-secondary">
                   {[
@@ -240,12 +245,12 @@ export function NotesView({
         dialogTitle={editing ? "Edit Note" : "Create Note"}
         cancelBehavior="icon"
         modality="modal"
-        width="520px"
-        maxWidth="94vw"
+        width="900px"
+        maxWidth="96vw"
         onojClose={resetForm}
       >
         <div slot="body">
-          <oj-c-form-layout maxColumns={1} direction="column">
+          <div class="taskflow-task-form">
             <oj-c-input-text
               labelHint="Note title"
               labelEdge="top"
@@ -271,16 +276,15 @@ export function NotesView({
                 setLinkedKey((event.detail.value as string) ?? "none")
               }
             />
-            <oj-c-text-area
-              labelHint="Note"
-              labelEdge="top"
-              rows={5}
+            <DescriptionEditor
+              id="note-content"
+              label="Note"
+              rows={8}
               placeholder="Write research, decisions, or feedback..."
               value={content}
-              onrawValueChanged={(event) => setContent(event.detail.value ?? "")}
-              onvalueChanged={(event) => setContent(event.detail.value ?? "")}
+              onChange={setContent}
             />
-          </oj-c-form-layout>
+          </div>
         </div>
         <div slot="footer" class="oj-flex oj-sm-justify-content-flex-end creator-dialog-actions">
           <oj-c-button

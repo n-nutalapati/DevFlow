@@ -19,6 +19,10 @@ import "oj-c/list-item-layout";
 import "oj-c/list-view";
 import "oj-c/select-single";
 import "oj-c/text-area";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import type { CListViewElement } from "oj-c/list-view";
 import {
   IDEA_CATEGORIES,
@@ -296,7 +300,7 @@ export function IdeasView({
                       slot="secondary"
                       class="oj-typography-body-sm oj-text-color-secondary"
                     >
-                      {item.hook || item.notes}
+                      {renderFormattedDescription(item.hook || item.notes)}
                     </span>
                   )}
                   {(projName || item.tags.length > 0) && (
@@ -406,7 +410,7 @@ export function IdeasView({
         dialogTitle="Create Engineering Idea"
         cancelBehavior="icon"
         modality="modal"
-        width="560px"
+        width="640px"
         maxWidth="94vw"
         onojClose={closeNewIdea}
       >
@@ -480,15 +484,13 @@ export function IdeasView({
               />
             </div>
             <div class="creator-span-full">
-              <oj-c-text-area
-                labelHint="Technical approach / notes"
-                labelEdge="top"
-                userAssistanceDensity="compact"
-                rows={3}
+              <DescriptionEditor
+                id="create-idea-notes"
+                label="Technical approach / notes"
+                rows={5}
                 placeholder="Possible implementation, tradeoffs, dependencies, or references..."
                 value={notes}
-                onrawValueChanged={(e) => setNotes(e.detail.value ?? "")}
-                onvalueChanged={(e) => setNotes(e.detail.value ?? "")}
+                onChange={setNotes}
               />
             </div>
           </div>
@@ -513,7 +515,7 @@ export function IdeasView({
         dialogTitle="Edit Engineering Idea"
         cancelBehavior="icon"
         modality="modal"
-        width="540px"
+        width="640px"
         maxWidth="94vw"
         onojClose={() => setEditingIdea(null)}
       >
@@ -576,13 +578,12 @@ export function IdeasView({
               onrawValueChanged={(e) => setEditHook(e.detail.value ?? "")}
               onvalueChanged={(e) => setEditHook(e.detail.value ?? "")}
             />
-            <oj-c-text-area
-              labelHint="Notes"
-              labelEdge="top"
-              rows={4}
+            <DescriptionEditor
+              id="edit-idea-notes"
+              label="Notes"
+              rows={5}
               value={editNotes}
-              onrawValueChanged={(e) => setEditNotes(e.detail.value ?? "")}
-              onvalueChanged={(e) => setEditNotes(e.detail.value ?? "")}
+              onChange={setEditNotes}
             />
           </oj-c-form-layout>
         </div>

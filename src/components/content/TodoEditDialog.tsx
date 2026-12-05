@@ -13,10 +13,10 @@ import "oj-c/form-layout";
 import "oj-c/input-text";
 import "oj-c/select-single";
 import "oj-c/input-date-picker";
-import "oj-c/text-area";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
 import type { Priority, Todo, TodoLinkOption, TodoUpdate } from "./types";
+import { DescriptionEditor } from "./DescriptionEditor";
 
 type Props = Readonly<{
   todo: Todo | null;
@@ -79,12 +79,12 @@ export function TodoEditDialog({
       dialogTitle="Edit Task"
       cancelBehavior="icon"
       modality="modal"
-      width="440px"
-      maxWidth="92vw"
+      width="960px"
+      maxWidth="96vw"
       onojClose={onClose}
     >
       <div slot="body">
-        <oj-c-form-layout maxColumns={1} direction="column">
+        <div class="taskflow-task-form">
           <oj-c-input-text
             labelHint="Task"
             labelEdge="top"
@@ -99,17 +99,12 @@ export function TodoEditDialog({
               }
             }}
           />
-          <oj-c-text-area
-            labelHint="Description"
-            labelEdge="top"
-            rows={3}
+          <DescriptionEditor
+            id="edit-task-description"
+            label="Description"
             value={description}
-            onrawValueChanged={(event) =>
-              setDescription(event.detail.value ?? "")
-            }
-            onvalueChanged={(event) =>
-              setDescription(event.detail.value ?? "")
-            }
+            onChange={setDescription}
+            placeholder="Add context, acceptance criteria, or implementation notes..."
           />
           <oj-c-select-single
             labelHint="Priority"
@@ -137,7 +132,7 @@ export function TodoEditDialog({
               setLinkedEntityKey((event.detail.value as string) ?? "none")
             }
           />
-        </oj-c-form-layout>
+        </div>
       </div>
 
       <div slot="footer" class="oj-flex oj-sm-justify-content-flex-end taskflow-dialog-footer">

@@ -22,6 +22,10 @@ import "oj-c/list-view";
 import "oj-c/select-single";
 import "oj-c/text-area";
 import type { CListViewElement } from "oj-c/list-view";
+import {
+  DescriptionEditor,
+  renderFormattedDescription
+} from "../content/DescriptionEditor";
 import { getInitials } from "./storage";
 import { PROJECT_TEMPLATE_DP, PROJECT_TEMPLATES } from "./templates";
 import { PROJECT_STATUSES, PROJECT_STATUS_DP, type StudioOption } from "./studioOptions";
@@ -280,7 +284,11 @@ export function PlanningView({
                     slot="secondary"
                     class="oj-typography-body-sm oj-text-color-secondary"
                   >
-                    {proj.deliverables || proj.description || "No technical scope specified"}
+                    {proj.deliverables
+                      ? renderFormattedDescription(proj.deliverables)
+                      : proj.description
+                        ? renderFormattedDescription(proj.description)
+                        : "No technical scope specified"}
                   </span>
                   <span
                     slot="tertiary"
@@ -367,7 +375,7 @@ export function PlanningView({
         dialogTitle="Create Project"
         cancelBehavior="icon"
         modality="modal"
-        width="560px"
+        width="640px"
         maxWidth="94vw"
         onojClose={closeCreate}
       >
@@ -431,13 +439,13 @@ export function PlanningView({
               onvalueChanged={(e) => setDeliverables(e.detail.value ?? "")}
             />
             <div class="creator-span-full">
-              <oj-c-text-area
-                labelHint="Project description"
-                rows={3}
+              <DescriptionEditor
+                id="create-project-description"
+                label="Project description"
+                rows={6}
                 placeholder="Goals, architecture notes, and implementation scope..."
                 value={description}
-                onrawValueChanged={(e) => setDescription(e.detail.value ?? "")}
-                onvalueChanged={(e) => setDescription(e.detail.value ?? "")}
+                onChange={setDescription}
               />
             </div>
           </div>
@@ -462,7 +470,7 @@ export function PlanningView({
         dialogTitle="Edit Project"
         cancelBehavior="icon"
         modality="modal"
-        width="520px"
+        width="640px"
         maxWidth="94vw"
         onojClose={() => setEditing(null)}
       >
@@ -512,17 +520,12 @@ export function PlanningView({
                 setEditDeliverables(e.detail.value ?? "")
               }
             />
-            <oj-c-text-area
-              labelHint="Description"
-              labelEdge="top"
-              rows={3}
+            <DescriptionEditor
+              id="edit-project-description"
+              label="Description"
+              rows={6}
               value={editDescription}
-              onrawValueChanged={(e) =>
-                setEditDescription(e.detail.value ?? "")
-              }
-              onvalueChanged={(e) =>
-                setEditDescription(e.detail.value ?? "")
-              }
+              onChange={setEditDescription}
             />
           </oj-c-form-layout>
         </div>

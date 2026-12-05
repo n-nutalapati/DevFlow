@@ -13,11 +13,11 @@ import "oj-c/form-layout";
 import "oj-c/input-text";
 import "oj-c/select-single";
 import "oj-c/input-date-picker";
-import "oj-c/text-area";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
 import { getLocalTodayIso } from "./useTodos";
 import type { NewTodo, Priority, TodoLinkOption } from "./types";
+import { DescriptionEditor } from "./DescriptionEditor";
 
 type Props = Readonly<{
   onAdd: (todo: NewTodo) => void;
@@ -92,12 +92,12 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
         dialogTitle="Create Task"
         cancelBehavior="icon"
         modality="modal"
-        width="460px"
-        maxWidth="92vw"
+        width="960px"
+        maxWidth="96vw"
         onojClose={resetForm}
       >
         <div slot="body">
-          <oj-c-form-layout maxColumns={1} direction="column">
+          <div class="taskflow-task-form">
             <oj-c-input-text
               labelHint="Task"
               labelEdge="top"
@@ -113,18 +113,12 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
                 }
               }}
             />
-            <oj-c-text-area
-              labelHint="Description"
-              labelEdge="top"
-              rows={3}
-              placeholder="Add context, acceptance criteria, or implementation notes..."
+            <DescriptionEditor
+              id="create-task-description"
+              label="Description"
               value={description}
-              onrawValueChanged={(event) =>
-                setDescription(event.detail.value ?? "")
-              }
-              onvalueChanged={(event) =>
-                setDescription(event.detail.value ?? "")
-              }
+              onChange={setDescription}
+              placeholder="Add context, acceptance criteria, or implementation notes..."
             />
             <oj-c-select-single
               labelHint="Priority"
@@ -149,7 +143,7 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
                 setLinkedEntityKey((event.detail.value as string) ?? "none")
               }
             />
-          </oj-c-form-layout>
+          </div>
         </div>
         <div slot="footer" class="oj-flex oj-sm-justify-content-flex-end taskflow-dialog-footer">
           <oj-c-button
