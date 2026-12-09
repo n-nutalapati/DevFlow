@@ -65,7 +65,8 @@ const STORAGE_KEYS = [
   "creatorflow.references.v1",
   "creatorflow.publications.v1",
   "devflow.bookmarks.v1",
-  "devflow.learnings.v1"
+  "devflow.learnings.v1",
+  "devflow.annual-goals.v1"
 ];
 const DATABASE_NAME = "devflow-file-storage";
 const HANDLE_STORE = "files";

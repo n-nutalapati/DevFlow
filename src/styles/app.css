@@ -373,6 +373,94 @@ html[dir="rtl"] .demo-oracle-icon {
     resize: vertical;
 }
 
+.annual-goals-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.annual-goals-toolbar label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 140px;
+}
+
+.annual-goals-toolbar input[type="number"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid var(--oj-core-border-color, #8f8f8f);
+    border-radius: 4px;
+    background: var(--oj-core-bg-color, #fff);
+    color: var(--oj-core-text-color-primary, #222);
+    font: inherit;
+}
+
+.annual-goal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.annual-goal {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.annual-goal-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.annual-goal-status {
+    padding: 4px 10px;
+    border: 1px solid var(--oj-core-divider-color, #e0ddd8);
+    border-radius: 999px;
+    color: var(--oj-core-text-color-secondary, #706e6b);
+    font-size: 0.75rem;
+}
+
+.annual-goal-status.is-in-progress {
+    border-color: #b26a00;
+    color: #8a5200;
+}
+
+.annual-goal-status.is-achieved {
+    border-color: #2e7d32;
+    color: #2e7d32;
+}
+
+.annual-goal-indicators h4 {
+    margin: 0 0 6px;
+}
+
+.annual-goal-indicators ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding-left: 22px;
+}
+
+.annual-goal-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.annual-goal-progress input,
+.annual-goal-progress progress {
+    width: 100%;
+}
+
 .taskflow-empty {
     padding: 24px 12px;
     text-align: center;

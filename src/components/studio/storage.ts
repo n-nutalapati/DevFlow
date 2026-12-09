@@ -12,6 +12,7 @@ import type {
   BookmarkGroup,
   BookmarkLink,
   Idea,
+  AnnualGoal,
   LearningPlan,
   Project,
   PublicationRecord,
@@ -28,7 +29,8 @@ export const STORAGE_KEYS = {
   references: "creatorflow.references.v1",
   publications: "creatorflow.publications.v1",
   bookmarks: "devflow.bookmarks.v1",
-  learnings: "devflow.learnings.v1"
+  learnings: "devflow.learnings.v1",
+  annualGoals: "devflow.annual-goals.v1"
 } as const;
 
 export function createStudioId(prefix = "cf"): string {
@@ -134,6 +136,26 @@ export function isLearningPlan(item: unknown): item is LearningPlan {
     candidate.progress >= 0 &&
     candidate.progress <= 100 &&
     typeof candidate.notes === "string"
+  );
+}
+
+export function isAnnualGoal(item: unknown): item is AnnualGoal {
+  if (!item || typeof item !== "object") return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    Number.isInteger(candidate.year) &&
+    typeof candidate.serialNumber === "string" &&
+    typeof candidate.title === "string" &&
+    Array.isArray(candidate.indicators) &&
+    candidate.indicators.every(
+      (indicator) => typeof indicator === "string"
+    ) &&
+    typeof candidate.progress === "number" &&
+    candidate.progress >= 0 &&
+    candidate.progress <= 100 &&
+    typeof candidate.createdAt === "string" &&
+    typeof candidate.updatedAt === "string"
   );
 }
 

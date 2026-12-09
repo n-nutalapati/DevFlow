@@ -1,9 +1,10 @@
 # DevFlow
 
-DevFlow is a browser-based personal workspace for tasks, learning plans,
-ideas, projects, schedules, notes, and bookmarks. Tasks can be grouped by due
-week and broken into subtasks. Learning plans include a status, progress
-tracker, and notes.
+DevFlow is a browser-based personal workspace for annual goals, tasks, learning
+plans, ideas, projects, schedules, notes, and bookmarks. Tasks can be grouped
+by due week and broken into subtasks. Learning plans include a status, progress
+tracker, and notes. Annual goals can be imported from Excel and tracked
+manually against their achievement indicators.
 
 ## Requirements
 
@@ -33,9 +34,8 @@ npx ojet build
 
 On first launch in a supported browser, choose an existing JSON file or create
 a new `devflow-data.json` file, then allow read/write access. DevFlow stores
-tasks and workspace data in that file. It remembers the file handle in browser
-storage; if the browser asks for permission again, allow access to the same
-file.
+tasks, goals, and workspace data in that file. It remembers the file handle in browser
+storage; if the browser asks for permission again, allow access to the same file.
 
 - If the selected file is empty, existing DevFlow data in browser localStorage
   is copied into it. The original browser data is left in place as a backup.
@@ -61,3 +61,11 @@ types `H1`, `H2`, and `F` are saved as Holiday events, with the type and weekday
 preserved in the event notes. Since this workspace is for one site, H2 holidays
 are imported without a site name. Duplicate date/name/type rows are skipped;
 invalid rows are reported after import.
+
+## Importing annual goals
+
+In **Goals**, choose the goal year and import an `.xlsx` workbook. The first
+worksheet must include an `S#N` column, a goal-name column, and an
+achievement-indicators column. The indicators are displayed as reference
+bullets; update each goal's progress manually. Re-importing the same year
+updates goal titles and indicators while preserving progress.

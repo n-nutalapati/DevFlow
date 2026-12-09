@@ -15,6 +15,7 @@ export type StudioTab =
   | "notes"
   | "bookmarks"
   | "learnings"
+  | "goals"
   | "tasks";
 
 export type LearningStatus = "planned" | "in-progress" | "completed";
@@ -26,6 +27,17 @@ export type LearningPlan = {
   status: LearningStatus;
   progress: number;
   notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AnnualGoal = {
+  id: string;
+  year: number;
+  serialNumber: string;
+  title: string;
+  indicators: string[];
+  progress: number;
   createdAt: string;
   updatedAt: string;
 };

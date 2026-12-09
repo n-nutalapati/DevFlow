@@ -26,6 +26,7 @@ import { NotesView } from "../studio/NotesView";
 import { PlanningView } from "../studio/PlanningView";
 import { ScheduleView } from "../studio/ScheduleView";
 import { BookmarksView } from "../studio/BookmarksView";
+import { GoalsView } from "../studio/GoalsView";
 import { LearningView } from "../studio/LearningView";
 import { useBookmarks } from "../studio/useBookmarks";
 import { useStudio } from "../studio/useStudio";
@@ -44,6 +45,7 @@ const STUDIO_TABS: { value: StudioTab; label: string }[] = [
   { value: "calendar", label: "Calendar" },
   { value: "notes", label: "Notes" },
   { value: "bookmarks", label: "Bookmarks" },
+  { value: "goals", label: "Goals" },
   { value: "learnings", label: "Learnings" },
   { value: "tasks", label: "Tasks" }
 ];
@@ -290,6 +292,7 @@ export function Content() {
         />
       )}
       {activeTab === "learnings" && <LearningView onNotify={notify} />}
+      {activeTab === "goals" && <GoalsView onNotify={notify} />}
       {activeTab === "tasks" && (
         <>
           <TodoSummary
