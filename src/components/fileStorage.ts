@@ -19,6 +19,13 @@ type DataFileHandle = {
 };
 
 type FilePickerWindow = Window & {
+  showOpenFilePicker?: (options: {
+    multiple: boolean;
+    types: Array<{
+      description: string;
+      accept: Record<string, string[]>;
+    }>;
+  }) => Promise<DataFileHandle[]>;
   showSaveFilePicker?: (options: {
     suggestedName: string;
     types: Array<{
@@ -57,7 +64,8 @@ const STORAGE_KEYS = [
   "creatorflow.notes.v1",
   "creatorflow.references.v1",
   "creatorflow.publications.v1",
-  "devflow.bookmarks.v1"
+  "devflow.bookmarks.v1",
+  "devflow.learnings.v1"
 ];
 const DATABASE_NAME = "devflow-file-storage";
 const HANDLE_STORE = "files";
@@ -107,7 +115,22 @@ function getPickerWindow(): FilePickerWindow {
 }
 
 function hasFilePicker(): boolean {
-  return typeof getPickerWindow().showSaveFilePicker === "function";
+  const picker = getPickerWindow();
+  return (
+    typeof picker.showOpenFilePicker === "function" ||
+    typeof picker.showSaveFilePicker === "function"
+  );
+}
+
+export function getFilePickerCapabilities(): {
+  open: boolean;
+  save: boolean;
+} {
+  const picker = getPickerWindow();
+  return {
+    open: typeof picker.showOpenFilePicker === "function",
+    save: typeof picker.showSaveFilePicker === "function"
+  };
 }
 
 function openHandleDatabase(): Promise<IDBDatabase> {
@@ -325,10 +348,64 @@ export async function reconnectSavedDataFile(): Promise<void> {
   }
 }
 
-export async function chooseDataFile(): Promise<void> {
+export async function chooseExistingDataFile(): Promise<void> {
+  const picker = getPickerWindow().showOpenFilePicker;
+  if (!picker) {
+    publish({
+      phase: "error",
+      fileName: activeHandle?.name,
+      error: "Opening an existing JSON file is unavailable in this browser."
+    });
+    return;
+  }
+  const previousHandle = activeHandle;
+  writeRevision += 1;
+  publish({ phase: "checking", fileName: previousHandle?.name });
+  try {
+    const [handle] = await picker({
+      multiple: false,
+      types: [
+        {
+          description: "DevFlow JSON data",
+          accept: { "application/json": [".json"] }
+        }
+      ]
+    });
+    if (!handle) {
+      publish(
+        previousHandle
+          ? { phase: "ready", fileName: previousHandle.name }
+          : { phase: "needs-file" }
+      );
+      return;
+    }
+    await activateHandle(handle);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      await writes.catch(() => undefined);
+      publish(
+        previousHandle
+          ? { phase: "ready", fileName: previousHandle.name }
+          : { phase: "needs-file" }
+      );
+      return;
+    }
+    publish({
+      phase: "error",
+      fileName: previousHandle?.name,
+      error: errorMessage(error)
+    });
+  }
+}
+
+export async function createDataFile(): Promise<void> {
   const picker = getPickerWindow().showSaveFilePicker;
   if (!picker) {
-    publish({ phase: "unsupported" });
+    publish({
+      phase: "error",
+      fileName: activeHandle?.name,
+      error: "Creating a JSON file is unavailable in this browser."
+    });
     return;
   }
   const previousHandle = activeHandle;

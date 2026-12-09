@@ -7,7 +7,6 @@
  */
 import { h } from "preact";
 import "oj-c/avatar";
-import "oj-c/badge";
 
 type Props = Readonly<{
   appName: string;
@@ -33,9 +32,6 @@ export function Header({ appName, appSubtitle }: Props) {
               {appSubtitle}
             </span>
           </div>
-        </div>
-        <div class="oj-flex-bar-end">
-          <oj-c-badge label="Oracle JET" variant="infoSubtle" size="sm" />
         </div>
       </div>
     </header>

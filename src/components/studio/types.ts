@@ -14,7 +14,21 @@ export type StudioTab =
   | "calendar"
   | "notes"
   | "bookmarks"
+  | "learnings"
   | "tasks";
+
+export type LearningStatus = "planned" | "in-progress" | "completed";
+
+export type LearningPlan = {
+  id: string;
+  title: string;
+  description: string;
+  status: LearningStatus;
+  progress: number;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export type LinkedEntityType =
   | "idea"

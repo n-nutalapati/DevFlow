@@ -14,7 +14,9 @@ import { Footer } from "./footer";
 import { Header } from "./header";
 import { Content } from "./content/index";
 import {
-  chooseDataFile,
+  chooseExistingDataFile,
+  createDataFile,
+  getFilePickerCapabilities,
   getFileStorageStatus,
   initializeFileStorage,
   reconnectSavedDataFile,
@@ -51,13 +53,8 @@ export const App = registerCustomElement(
       fileStatus.phase === "unsupported" ||
       (Boolean(fileStatus.fileName) &&
         ["ready", "saving", "error"].includes(fileStatus.phase));
-    const connectToFile = () => {
-      if (fileStatus.phase === "permission-needed") {
-        void reconnectSavedDataFile();
-      } else {
-        void chooseDataFile();
-      }
-    };
+    const pickerCapabilities = getFilePickerCapabilities();
+    const connectToFile = () => void reconnectSavedDataFile();
     const storageStatusLabel =
       fileStatus.phase === "unsupported"
         ? "File access is unavailable in this browser; data is stored in this browser instead."
@@ -78,13 +75,26 @@ export const App = registerCustomElement(
             >
               <span>{storageStatusLabel}</span>
               {fileStatus.phase !== "unsupported" && (
-                <oj-c-button
-                  label="Change JSON file"
-                  chroming="outlined"
-                  size="sm"
-                  onojAction={connectToFile}
-                  disabled={fileStatus.phase === "saving"}
-                />
+                <div class="file-storage-actions">
+                  {pickerCapabilities.open && (
+                    <oj-c-button
+                      label="Choose existing JSON file"
+                      chroming="outlined"
+                      size="sm"
+                      onojAction={() => void chooseExistingDataFile()}
+                      disabled={fileStatus.phase === "saving"}
+                    />
+                  )}
+                  {pickerCapabilities.save && (
+                    <oj-c-button
+                      label="Create new JSON file"
+                      chroming="outlined"
+                      size="sm"
+                      onojAction={() => void createDataFile()}
+                      disabled={fileStatus.phase === "saving"}
+                    />
+                  )}
+                </div>
               )}
             </section>
             <Content />
@@ -117,16 +127,33 @@ export const App = registerCustomElement(
                   {fileStatus.error}
                 </p>
               )}
-              {fileStatus.phase !== "checking" && (
+              {fileStatus.phase === "permission-needed" ? (
                 <oj-c-button
-                  label={
-                    fileStatus.phase === "permission-needed"
-                      ? "Allow file access"
-                      : "Select or create JSON file"
-                  }
+                  label="Allow file access"
                   chroming="callToAction"
                   onojAction={connectToFile}
                 />
+              ) : (
+                <div class="file-storage-actions">
+                  {fileStatus.phase !== "checking" &&
+                    pickerCapabilities.open && (
+                      <oj-c-button
+                        label="Choose existing JSON file"
+                        chroming="callToAction"
+                        onojAction={() => void chooseExistingDataFile()}
+                      />
+                    )}
+                  {fileStatus.phase !== "checking" &&
+                    pickerCapabilities.save && (
+                      <oj-c-button
+                        label="Create new JSON file"
+                        chroming={
+                          pickerCapabilities.open ? "outlined" : "callToAction"
+                        }
+                        onojAction={() => void createDataFile()}
+                      />
+                    )}
+                </div>
               )}
             </section>
           </main>

@@ -245,6 +245,9 @@ function tasksToText(todos: Todo[]): string {
     const dueDate = todo.dueDate ? ` — Due: ${todo.dueDate}` : "";
     lines.push(`- [${status}] ${todo.text} (${todo.priority})${dueDate}`);
     if (todo.description) lines.push(`  ${todo.description}`);
+    todo.subtasks.forEach((subtask) => {
+      lines.push(`  - [${subtask.done ? "Done" : "Active"}] ${subtask.text}`);
+    });
   });
   return lines.join("\n");
 }
@@ -645,14 +648,23 @@ ${
       )
       .join("")}</table>
 <h2>Tasks (${data.todos.length})</h2>
-<table><tr><th>Task</th><th>Description</th><th>Status</th><th>Priority</th><th>Due Date</th></tr>${data.todos
+<table><tr><th>Task</th><th>Description</th><th>Subtasks</th><th>Status</th><th>Priority</th><th>Due Date</th></tr>${data.todos
       .map(
-        (todo) =>
-          `<tr><td>${escapeHtml(todo.text)}</td><td>${escapeHtml(
+        (todo) => {
+          const subtasks = todo.subtasks
+            .map(
+              (subtask) =>
+                `<li>[${subtask.done ? "Done" : "Active"}] ${escapeHtml(
+                  subtask.text
+                )}</li>`
+            )
+            .join("");
+          return `<tr><td>${escapeHtml(todo.text)}</td><td>${escapeHtml(
             todo.description
-          )}</td><td>${todo.done ? "Done" : "Active"}</td><td>${escapeHtml(
+          )}</td><td><ul>${subtasks}</ul></td><td>${todo.done ? "Done" : "Active"}</td><td>${escapeHtml(
             todo.priority
-          )}</td><td>${escapeHtml(todo.dueDate ?? "-")}</td></tr>`
+          )}</td><td>${escapeHtml(todo.dueDate ?? "-")}</td></tr>`;
+        }
       )
       .join("")}</table>
 <h2>Notes (${data.notes.length})</h2>

@@ -41,7 +41,6 @@ html[dir="rtl"] .demo-oracle-icon {
 }
 
 /* Override Core Pack oj-c-badge default 50px width/min-height placeholder so badge text never truncates */
-.taskflow-header oj-c-badge,
 .taskflow-main oj-c-badge {
     width: auto;
     min-height: 0;
@@ -59,15 +58,17 @@ html[dir="rtl"] .demo-oracle-icon {
     padding-bottom: 10px;
 }
 
-.taskflow-header .oj-flex-bar-end {
-    align-items: center;
-}
-
 .file-storage-status {
     justify-content: space-between;
     gap: 12px;
     padding-top: 12px;
     padding-bottom: 4px;
+}
+
+.file-storage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .file-storage-setup {
@@ -239,6 +240,139 @@ html[dir="rtl"] .demo-oracle-icon {
     gap: 4px;
 }
 
+.taskflow-week-groups,
+.learning-plan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.taskflow-week-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 8px 12px;
+}
+
+.taskflow-subtasks {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.taskflow-subtask-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.taskflow-subtask {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.taskflow-subtask label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.taskflow-subtask label span {
+    overflow-wrap: anywhere;
+}
+
+.taskflow-subtask .is-done {
+    text-decoration: line-through;
+    color: var(--oj-core-text-color-secondary, #706e6b);
+}
+
+.taskflow-subtask-remove {
+    padding: 2px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--oj-core-text-color-secondary, #706e6b);
+    cursor: pointer;
+}
+
+.taskflow-subtask-add {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.taskflow-subtask-add input,
+.learning-plan input[type="text"],
+.learning-plan textarea,
+.learning-create-form input,
+.learning-create-form textarea,
+.learning-plan select {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--oj-core-border-color, #8f8f8f);
+    border-radius: 4px;
+    background: var(--oj-core-bg-color, #fff);
+    color: var(--oj-core-text-color-primary, #222);
+    font: inherit;
+}
+
+.taskflow-subtask-add input {
+    flex: 1;
+}
+
+.learning-create-form > label,
+.learning-plan-field,
+.learning-plan-title,
+.learning-plan-progress-row > label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.learning-plan {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.learning-plan-heading {
+    align-items: center;
+    gap: 8px;
+}
+
+.learning-plan-title {
+    flex: 1;
+}
+
+.learning-plan-title input {
+    font-size: 1.1rem !important;
+    font-weight: 600 !important;
+}
+
+.learning-plan-progress-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.6fr) minmax(220px, 1fr);
+    gap: 16px;
+    align-items: end;
+}
+
+.learning-progress-control input,
+.learning-progress-control progress {
+    width: 100%;
+}
+
+.learning-plan textarea,
+.learning-create-form textarea {
+    resize: vertical;
+}
+
 .taskflow-empty {
     padding: 24px 12px;
     text-align: center;
@@ -258,6 +392,13 @@ html[dir="rtl"] .demo-oracle-icon {
     gap: 8px;
     width: 100%;
     min-width: 0;
+}
+
+.taskflow-description-convert {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .taskflow-task-form {
@@ -335,6 +476,15 @@ html[dir="rtl"] .demo-oracle-icon {
 @media (max-width: 680px) {
     .taskflow-composer-grid {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .learning-plan-progress-row {
+        grid-template-columns: 1fr;
+    }
+
+    .file-storage-status {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .taskflow-composer-text {

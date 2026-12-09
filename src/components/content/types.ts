@@ -25,6 +25,13 @@ export type Todo = {
   dueDate: string | null;
   linkedEntity: LinkedEntity | null;
   createdAt: string;
+  subtasks: Subtask[];
+};
+
+export type Subtask = {
+  id: string;
+  text: string;
+  done: boolean;
 };
 
 export type TodoLinkOption = {
@@ -39,10 +46,19 @@ export type NewTodo = {
   priority: Priority;
   dueDate: string | null;
   linkedEntity: LinkedEntity | null;
+  subtasks?: Subtask[];
 };
 
 export type TodoUpdate = Partial<
-  Pick<Todo, "text" | "description" | "priority" | "dueDate" | "linkedEntity">
+  Pick<
+    Todo,
+    | "text"
+    | "description"
+    | "priority"
+    | "dueDate"
+    | "linkedEntity"
+    | "subtasks"
+  >
 >;
 
 export type ToastItem = {

@@ -15,7 +15,14 @@ import "oj-c/select-single";
 import "oj-c/input-date-picker";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
-import type { Priority, Todo, TodoLinkOption, TodoUpdate } from "./types";
+import { convertDescriptionToSubtasks } from "./useTodos";
+import type {
+  Priority,
+  Subtask,
+  Todo,
+  TodoLinkOption,
+  TodoUpdate
+} from "./types";
 import { DescriptionEditor } from "./DescriptionEditor";
 
 type Props = Readonly<{
@@ -33,6 +40,7 @@ export function TodoEditDialog({
 }: Props) {
   const [text, setText] = useState("");
   const [description, setDescription] = useState("");
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [priority, setPriority] = useState<Priority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(null);
   const [linkedEntityKey, setLinkedEntityKey] = useState("none");
@@ -45,6 +53,7 @@ export function TodoEditDialog({
     if (todo) {
       setText(todo.text);
       setDescription(todo.description);
+      setSubtasks(todo.subtasks);
       setPriority(todo.priority);
       setDueDate(todo.dueDate);
       setLinkedEntityKey(
@@ -68,9 +77,16 @@ export function TodoEditDialog({
       dueDate,
       linkedEntity:
         linkOptions.find((option) => option.value === linkedEntityKey)
-          ?.linkedEntity ?? null
+          ?.linkedEntity ?? null,
+      subtasks
     });
     onClose();
+  };
+
+  const convertDescriptionLines = () => {
+    const converted = convertDescriptionToSubtasks(description, subtasks);
+    setDescription(converted.description);
+    setSubtasks((previous) => [...previous, ...converted.subtasks]);
   };
 
   return (
@@ -106,6 +122,25 @@ export function TodoEditDialog({
             onChange={setDescription}
             placeholder="Add context, acceptance criteria, or implementation notes..."
           />
+          <div class="taskflow-description-convert">
+            <oj-c-button
+              label="Convert lines to subtasks"
+              chroming="outlined"
+              size="sm"
+              disabled={!description.trim()}
+              onojAction={convertDescriptionLines}
+            />
+            <span class="taskflow-description-hint">
+              Bullets and checklist lines are extracted; otherwise each
+              non-empty line becomes a subtask.
+            </span>
+            {subtasks.length > 0 && (
+              <span class="taskflow-description-hint">
+                {subtasks.length} subtask{subtasks.length === 1 ? "" : "s"}{" "}
+                currently on this task
+              </span>
+            )}
+          </div>
           <oj-c-select-single
             labelHint="Priority"
             labelEdge="top"

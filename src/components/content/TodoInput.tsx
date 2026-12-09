@@ -15,8 +15,11 @@ import "oj-c/select-single";
 import "oj-c/input-date-picker";
 import "oj-c/button";
 import { PRIORITY_DATA, type SelectOption } from "./options";
-import { getLocalTodayIso } from "./useTodos";
-import type { NewTodo, Priority, TodoLinkOption } from "./types";
+import {
+  convertDescriptionToSubtasks,
+  getLocalTodayIso
+} from "./useTodos";
+import type { NewTodo, Priority, Subtask, TodoLinkOption } from "./types";
 import { DescriptionEditor } from "./DescriptionEditor";
 
 type Props = Readonly<{
@@ -28,6 +31,7 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [text, setText] = useState("");
   const [description, setDescription] = useState("");
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [priority, setPriority] = useState<Priority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(getLocalTodayIso());
   const [linkedEntityKey, setLinkedEntityKey] = useState("none");
@@ -45,6 +49,7 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
     setDialogOpen(false);
     setText("");
     setDescription("");
+    setSubtasks([]);
     setPriority("medium");
     setDueDate(getLocalTodayIso());
     setLinkedEntityKey("none");
@@ -53,6 +58,7 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
   const openDialog = () => {
     setText("");
     setDescription("");
+    setSubtasks([]);
     setPriority("medium");
     setDueDate(getLocalTodayIso());
     setLinkedEntityKey("none");
@@ -69,9 +75,16 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
       dueDate,
       linkedEntity:
         linkOptions.find((option) => option.value === linkedEntityKey)
-          ?.linkedEntity ?? null
+          ?.linkedEntity ?? null,
+      subtasks
     });
     resetForm();
+  };
+
+  const convertDescriptionLines = () => {
+    const converted = convertDescriptionToSubtasks(description, subtasks);
+    setDescription(converted.description);
+    setSubtasks((previous) => [...previous, ...converted.subtasks]);
   };
 
   return (
@@ -120,6 +133,25 @@ export function TodoInput({ onAdd, linkOptions }: Props) {
               onChange={setDescription}
               placeholder="Add context, acceptance criteria, or implementation notes..."
             />
+            <div class="taskflow-description-convert">
+              <oj-c-button
+                label="Convert lines to subtasks"
+                chroming="outlined"
+                size="sm"
+                disabled={!description.trim()}
+                onojAction={convertDescriptionLines}
+              />
+              <span class="taskflow-description-hint">
+                Bullets and checklist lines are extracted; otherwise each
+                non-empty line becomes a subtask.
+              </span>
+              {subtasks.length > 0 && (
+                <span class="taskflow-description-hint">
+                  {subtasks.length} subtask{subtasks.length === 1 ? "" : "s"}{" "}
+                  ready to add
+                </span>
+              )}
+            </div>
             <oj-c-select-single
               labelHint="Priority"
               data={PRIORITY_DATA}

@@ -26,6 +26,7 @@ import { NotesView } from "../studio/NotesView";
 import { PlanningView } from "../studio/PlanningView";
 import { ScheduleView } from "../studio/ScheduleView";
 import { BookmarksView } from "../studio/BookmarksView";
+import { LearningView } from "../studio/LearningView";
 import { useBookmarks } from "../studio/useBookmarks";
 import { useStudio } from "../studio/useStudio";
 import type {
@@ -43,6 +44,7 @@ const STUDIO_TABS: { value: StudioTab; label: string }[] = [
   { value: "calendar", label: "Calendar" },
   { value: "notes", label: "Notes" },
   { value: "bookmarks", label: "Bookmarks" },
+  { value: "learnings", label: "Learnings" },
   { value: "tasks", label: "Tasks" }
 ];
 
@@ -64,6 +66,9 @@ export function Content() {
     notify,
     add,
     toggle,
+    addSubtask,
+    toggleSubtask,
+    removeSubtask,
     update,
     remove,
     unlinkEntity,
@@ -284,6 +289,7 @@ export function Content() {
           onNotify={notify}
         />
       )}
+      {activeTab === "learnings" && <LearningView onNotify={notify} />}
       {activeTab === "tasks" && (
         <>
           <TodoSummary
@@ -316,6 +322,9 @@ export function Content() {
             onToggle={toggle}
             onEdit={setEditingTodo}
             onRemove={remove}
+            onAddSubtask={addSubtask}
+            onToggleSubtask={toggleSubtask}
+            onRemoveSubtask={removeSubtask}
           />
           <TodoEditDialog
             todo={editingTodo}

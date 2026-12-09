@@ -14,6 +14,7 @@ import {
   type Priority,
   type PriorityFilter,
   type SortMode,
+  type Subtask,
   type ToastItem,
   type Todo,
   type TodoUpdate
@@ -23,6 +24,57 @@ const STORAGE_KEY = "taskflow.todos.v1";
 
 function createId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function convertDescriptionToSubtasks(
+  description: string,
+  existingSubtasks: Subtask[] = []
+): { description: string; subtasks: Subtask[] } {
+  const lines = description.split(/\r?\n/);
+  const markedItems = lines.map((line, index) => {
+    const checkbox = line.match(
+      /^\s*(?:(?:[-*+]|\d+[.)])\s+)?\[([ xX])\]\s*(.+?)\s*$/
+    );
+    if (checkbox) {
+      return {
+        index,
+        text: checkbox[2].trim(),
+        done: checkbox[1].toLowerCase() === "x"
+      };
+    }
+
+    const bullet = line.match(/^\s*(?:[-*+]|\d+[.)])\s+(.+?)\s*$/);
+    return bullet
+      ? { index, text: bullet[1].trim(), done: false }
+      : null;
+  });
+  const hasMarkedItems = markedItems.some((item) => item !== null);
+  const items = hasMarkedItems
+    ? markedItems.filter(
+        (item): item is NonNullable<typeof item> => item !== null
+      )
+    : lines.flatMap((line, index) =>
+        line.trim() ? [{ index, text: line.trim(), done: false }] : []
+      );
+
+  if (items.length === 0) return { description, subtasks: [] };
+
+  const knownTexts = new Set(
+    existingSubtasks.map((subtask) => subtask.text.trim().toLowerCase())
+  );
+  const subtasks = items.flatMap((item) => {
+    const normalizedText = item.text.toLowerCase();
+    if (!normalizedText || knownTexts.has(normalizedText)) return [];
+    knownTexts.add(normalizedText);
+    return [{ id: createId(), text: item.text, done: item.done }];
+  });
+  if (!hasMarkedItems) return { description: "", subtasks };
+
+  const remainingDescription = lines
+    .filter((_, index) => !items.some((item) => item.index === index))
+    .join("\n")
+    .replace(/^\s*\n+|\n+\s*$/g, "");
+  return { description: remainingDescription, subtasks };
 }
 
 export function getLocalTodayIso(): string {
@@ -92,7 +144,16 @@ function loadTodos(): Todo[] {
         createdAt:
           typeof item.createdAt === "string"
             ? item.createdAt
-            : new Date().toISOString()
+            : new Date().toISOString(),
+        subtasks: Array.isArray(item.subtasks)
+          ? item.subtasks.filter(
+              (subtask): subtask is Todo["subtasks"][number] =>
+                Boolean(subtask) &&
+                typeof subtask.id === "string" &&
+                typeof subtask.text === "string" &&
+                typeof subtask.done === "boolean"
+            )
+          : []
       }));
   } catch {
     return [];
@@ -131,7 +192,14 @@ export function useTodos() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const add = ({ text, description, priority, dueDate, linkedEntity }: NewTodo) => {
+  const add = ({
+    text,
+    description,
+    priority,
+    dueDate,
+    linkedEntity,
+    subtasks = []
+  }: NewTodo) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     const item: Todo = {
@@ -142,7 +210,8 @@ export function useTodos() {
       priority,
       dueDate: dueDate || null,
       linkedEntity,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      subtasks
     };
     setTodos((prev) => [item, ...prev]);
     pushToast("confirmation", "Task added", trimmed);
@@ -151,6 +220,56 @@ export function useTodos() {
   const toggle = (id: string) => {
     setTodos((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+    );
+  };
+
+  const addSubtask = (todoId: string, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setTodos((prev) =>
+      prev.map((todo) =>
+        todo.id === todoId
+          ? {
+              ...todo,
+              subtasks: [
+                ...todo.subtasks,
+                { id: createId(), text: trimmed, done: false }
+              ]
+            }
+          : todo
+      )
+    );
+  };
+
+  const toggleSubtask = (todoId: string, subtaskId: string) => {
+    setTodos((prev) =>
+      prev.map((todo) =>
+        todo.id === todoId
+          ? {
+              ...todo,
+              subtasks: todo.subtasks.map((subtask) =>
+                subtask.id === subtaskId
+                  ? { ...subtask, done: !subtask.done }
+                  : subtask
+              )
+            }
+          : todo
+      )
+    );
+  };
+
+  const removeSubtask = (todoId: string, subtaskId: string) => {
+    setTodos((prev) =>
+      prev.map((todo) =>
+        todo.id === todoId
+          ? {
+              ...todo,
+              subtasks: todo.subtasks.filter(
+                (subtask) => subtask.id !== subtaskId
+              )
+            }
+          : todo
+      )
     );
   };
 
@@ -286,6 +405,9 @@ export function useTodos() {
     notify: pushToast,
     add,
     toggle,
+    addSubtask,
+    toggleSubtask,
+    removeSubtask,
     update,
     remove,
     unlinkEntity,

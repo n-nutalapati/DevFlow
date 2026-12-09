@@ -16,10 +16,10 @@ export function Footer({ appName }: Props) {
     <footer class="oj-web-applayout-footer" role="contentinfo">
       <div class="oj-web-applayout-max-width oj-flex oj-sm-justify-content-space-between oj-sm-align-items-center taskflow-footer-inner">
         <span class="oj-typography-body-xs oj-text-color-secondary">
-          {appName} — Built with Oracle JET Core Pack
+          {appName}
         </span>
         <span class="oj-typography-body-xs oj-text-color-secondary">
-          Changes saved locally in your browser
+          Changes are saved automatically
         </span>
       </div>
     </footer>
